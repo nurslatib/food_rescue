@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\Locale;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Выбирает язык интерфейса: сначала из профиля пользователя,
+ * для гостя — из сессии, иначе язык по умолчанию (ru).
+ */
+class SetLocale
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $locale = $request->user()?->locale
+            ?? Locale::tryFrom((string) $request->session()->get('locale'));
+
+        if ($locale !== null) {
+            app()->setLocale($locale->value);
+        }
+
+        return $next($request);
+    }
+}

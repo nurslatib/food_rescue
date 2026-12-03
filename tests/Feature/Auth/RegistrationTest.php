@@ -1,27 +1,66 @@
 <?php
 
-use Laravel\Fortify\Features;
+use App\Enums\Locale;
+use App\Enums\UserRole;
+use App\Models\User;
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
+test('страница регистрации открывается', function () {
+    $this->get(route('register'))->assertOk();
 });
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
-
-    $response->assertOk();
-});
-
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'John Doe',
-        'email' => 'test@example.com',
+test('регистрация создаёт покупателя с нормализованным телефоном', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Айгуль',
+        'phone' => '0555 12-34-56',
+        'email' => '',
         'password' => 'password',
         'password_confirmation' => 'password',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('home'));
+
+    $user = User::sole();
+
+    expect($user->phone)->toBe('+996555123456')
+        ->and($user->role)->toBe(UserRole::Buyer)
+        ->and($user->email)->toBeNull()
+        ->and($user->locale)->toBe(Locale::Ru);
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('через форму нельзя зарегистрироваться админом или партнёром', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Хакер',
+        'phone' => '0555123456',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'role' => 'admin',
+        'partner_id' => 1,
     ]);
 
-    $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+    expect(User::sole()->role)->toBe(UserRole::Buyer)
+        ->and(User::sole()->partner_id)->toBeNull();
+});
 
-    $this->assertAuthenticated();
+test('один номер нельзя зарегистрировать дважды, даже в другом формате', function () {
+    User::factory()->create(['phone' => '+996555123456']);
+
+    $this->post(route('register.store'), [
+        'name' => 'Второй',
+        'phone' => '0555 123 456',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors(['phone' => __('Этот номер телефона уже зарегистрирован.')]);
+
+    expect(User::count())->toBe(1);
+});
+
+test('нераспознанный номер отклоняется', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Гость',
+        'phone' => '12345',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors('phone');
+
+    $this->assertGuest();
 });

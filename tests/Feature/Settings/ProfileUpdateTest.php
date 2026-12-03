@@ -1,111 +1,71 @@
 <?php
 
+use App\Enums\Locale;
 use App\Livewire\Settings\Profile;
 use App\Models\User;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
-test('profile page is displayed', function () {
-    $this->actingAs($user = User::factory()->create());
+test('страница профиля открывается и показывает телефон', function () {
+    $user = User::factory()->create(['phone' => '+996555123456']);
 
-    $this->get('/settings/profile')->assertOk();
+    $this->actingAs($user)->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('+996 555 12-34-56');
 });
 
-test('profile information can be updated', function () {
+test('можно изменить имя, email и язык', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user);
 
-    $response = Livewire::test(Profile::class)
-        ->set('name', 'Test User')
-        ->set('email', 'test@example.com')
-        ->call('updateProfileInformation');
-
-    $response->assertHasNoErrors();
+    Livewire::test(Profile::class)
+        ->set('name', 'Новое имя')
+        ->set('email', 'New@Example.com')
+        ->set('locale', 'ky')
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
 
     $user->refresh();
 
-    expect($user->name)->toEqual('Test User');
-    expect($user->email)->toEqual('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
+    expect($user->name)->toBe('Новое имя')
+        ->and($user->email)->toBe('new@example.com')
+        ->and($user->locale)->toBe(Locale::Ky);
 });
 
-test('email is stored in lowercase so the user can still log in', function () {
+test('email можно удалить', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user);
 
     Livewire::test(Profile::class)
-        ->set('name', 'Test User')
-        ->set('email', 'Test@Example.com')
+        ->set('email', '')
         ->call('updateProfileInformation')
         ->assertHasNoErrors();
 
-    expect($user->refresh()->email)->toEqual('test@example.com');
-
-    $this->post(route('logout'));
-
-    $this->post(route('login.store'), [
-        'email' => 'Test@Example.com',
-        'password' => 'password',
-    ]);
-
-    $this->assertAuthenticatedAs($user);
+    expect($user->refresh()->email)->toBeNull();
 });
 
-test('email must be unique regardless of case', function () {
+test('email должен быть уникальным', function () {
     User::factory()->create(['email' => 'taken@example.com']);
+    $user = User::factory()->create();
 
-    $this->actingAs(User::factory()->create());
+    $this->actingAs($user);
 
     Livewire::test(Profile::class)
-        ->set('name', 'Test User')
-        ->set('email', 'Taken@Example.com')
+        ->set('email', 'TAKEN@example.com')
         ->call('updateProfileInformation')
-        ->assertHasErrors(['email']);
+        ->assertHasErrors(['email' => 'unique']);
 });
 
-test('email verification status is unchanged when email address is unchanged', function () {
-    $user = User::factory()->create();
+test('телефон через профиль не меняется', function () {
+    $user = User::factory()->create(['phone' => '+996555123456']);
 
     $this->actingAs($user);
 
-    $response = Livewire::test(Profile::class)
-        ->set('name', 'Test User')
-        ->set('email', $user->email)
-        ->call('updateProfileInformation');
+    expect(fn () => Livewire::test(Profile::class)->set('phone', '+996700000000'))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
 
-    $response->assertHasNoErrors();
-
-    expect($user->refresh()->email_verified_at)->not->toBeNull();
-});
-
-test('user can delete their account', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user);
-
-    $response = Livewire::test('settings.delete-user-form')
-        ->set('password', 'password')
-        ->call('deleteUser');
-
-    $response
-        ->assertHasNoErrors()
-        ->assertRedirect('/');
-
-    expect($user->fresh())->toBeNull();
-    expect(auth()->check())->toBeFalse();
-});
-
-test('correct password must be provided to delete account', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user);
-
-    $response = Livewire::test('settings.delete-user-form')
-        ->set('password', 'wrong-password')
-        ->call('deleteUser');
-
-    $response->assertHasErrors(['password']);
-
-    expect($user->fresh())->not->toBeNull();
+    expect($user->refresh()->phone)->toBe('+996555123456');
 });

@@ -1,11 +1,21 @@
 <?php
 
+use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+// Главная: лента оферов для покупателей и гостей (появится на этапе 3).
+Route::view('/', 'home')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
-});
+Route::post('locale/{locale}', [LocaleController::class, 'update'])->name('locale.update');
+
+Route::middleware(['auth', 'role:partner'])
+    ->prefix('partner')
+    ->name('partner.')
+    ->group(base_path('routes/partner.php'));
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(base_path('routes/admin.php'));
 
 require __DIR__.'/settings.php';

@@ -3,13 +3,16 @@
 namespace App\Livewire\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Enums\Locale;
+use App\Support\Phone;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Profile settings')]
+#[Title('Профиль')]
 class Profile extends Component
 {
     use ProfileValidationRules;
@@ -18,36 +21,61 @@ class Profile extends Component
 
     public string $email = '';
 
-    /**
-     * Mount the component.
-     */
-    public function mount(): void
-    {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
-    }
+    public string $locale = '';
 
     /**
-     * Update the profile information for the currently authenticated user.
+     * Телефон только показываем: это логин, в форме он не меняется.
+     * #[Locked] не даёт подменить значение из браузера.
      */
+    #[Locked]
+    public string $phone = '';
+
+    public function mount(): void
+    {
+        $user = Auth::user();
+
+        $this->name = $user->name;
+        $this->email = (string) $user->email;
+        $this->locale = $user->locale->value;
+        $this->phone = Phone::format($user->phone);
+    }
+
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
 
-        if (config('fortify.lowercase_usernames')) {
-            $this->email = Str::lower($this->email);
-        }
+        $this->email = Str::lower(trim($this->email));
 
         $validated = $this->validate($this->profileRules($user->id));
 
-        $user->fill($validated);
+        $user->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'] !== '' ? $validated['email'] : null,
+            'locale' => $validated['locale'],
+        ]);
 
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
+        if ($user->wasChanged('locale')) {
+            // Новый язык применится только к новой странице, поэтому перезагружаем её.
+            session()->put('locale', $user->locale->value);
+            $this->redirectRoute('profile.edit', navigate: true);
+
+            return;
         }
 
-        $user->save();
+        Flux::toast(variant: 'success', text: __('Профиль сохранён.'));
+    }
 
-        Flux::toast(variant: 'success', text: __('Profile updated.'));
+    /**
+     * @return array<string, string>
+     */
+    public function locales(): array
+    {
+        $options = [];
+
+        foreach (Locale::cases() as $locale) {
+            $options[$locale->value] = $locale->label();
+        }
+
+        return $options;
     }
 }
