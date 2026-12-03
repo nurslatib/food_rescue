@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Деньги в приложении хранятся целыми числами в тыйынах (1 сом = 100 тыйын).
+ * Этот класс — единственное место, где тыйыны превращаются в текст для экрана.
+ */
+class Money
+{
+    /**
+     * 15050 → «150,50 сом», 15000 → «150 сом», 125000 → «1 250 сом».
+     */
+    public static function format(int $tyiyn): string
+    {
+        $sign = $tyiyn < 0 ? '-' : '';
+        $tyiyn = abs($tyiyn);
+
+        // Делим целочисленно, чтобы не связываться с float и его округлением.
+        $som = intdiv($tyiyn, 100);
+        $rest = $tyiyn % 100;
+
+        $text = $sign.self::groupThousands($som);
+
+        if ($rest > 0) {
+            $text .= ','.str_pad((string) $rest, 2, '0', STR_PAD_LEFT);
+        }
+
+        return $text."\u{00A0}".__('сом');
+    }
+
+    /**
+     * 1250 → «1 250». Разделитель — неразрывный пробел, чтобы сумма не переносилась.
+     */
+    private static function groupThousands(int $number): string
+    {
+        $digits = (string) $number;
+        $groups = [];
+
+        while (strlen($digits) > 3) {
+            array_unshift($groups, substr($digits, -3));
+            $digits = substr($digits, 0, -3);
+        }
+
+        array_unshift($groups, $digits);
+
+        return implode("\u{00A0}", $groups);
+    }
+}

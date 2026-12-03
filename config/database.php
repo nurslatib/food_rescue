@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Без этого PostgreSQL считает время сессии в UTC, и значения без
+            // явного смещения сохранялись бы со сдвигом на 6 часов.
+            'timezone' => 'Asia/Bishkek',
         ],
 
         'sqlsrv' => [
