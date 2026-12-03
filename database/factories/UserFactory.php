@@ -2,6 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\Locale;
+use App\Enums\UserRole;
+use App\Models\Partner;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +21,7 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
+     * По умолчанию — обычный покупатель.
      *
      * @return array<string, mixed>
      */
@@ -26,20 +29,57 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            'phone' => fake()->unique()->numerify('+9965########'),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => UserRole::Buyer,
+            'locale' => Locale::Ru,
+            'no_show_count' => 0,
+            'blocked_until' => null,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Сотрудник заведения. Без аргумента создаётся новое заведение.
      */
-    public function unverified(): static
+    public function partner(?Partner $partner = null): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'role' => UserRole::Partner,
+            'partner_id' => $partner?->id ?? Partner::factory(),
+        ]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Admin,
+        ]);
+    }
+
+    /**
+     * Покупатель, заблокированный за no-show.
+     */
+    public function blocked(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'no_show_count' => config('foodrescue.no_show.threshold'),
+            'blocked_until' => now()->addDays(config('foodrescue.no_show.block_days')),
+        ]);
+    }
+
+    public function withoutEmail(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => null,
+        ]);
+    }
+
+    public function kyrgyz(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'locale' => Locale::Ky,
         ]);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\Locale;
+use App\Enums\UserRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -14,17 +16,22 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
+            // Вход по телефону, формат +996XXXXXXXXX (см. App\Support\Phone).
+            $table->string('phone', 13)->unique();
+            $table->string('email')->nullable()->unique();
             $table->string('password');
+            $table->string('role', 20)->default(UserRole::Buyer->value);
+            $table->string('locale', 2)->default(Locale::Ru->value);
+            $table->unsignedInteger('no_show_count')->default(0);
+            $table->timestampTz('blocked_until')->nullable();
             $table->rememberToken();
-            $table->timestamps();
+            $table->timestampsTz();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
             $table->string('token');
-            $table->timestamp('created_at')->nullable();
+            $table->timestampTz('created_at')->nullable();
         });
 
         Schema::create('sessions', function (Blueprint $table) {

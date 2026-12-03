@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ReservationStatus;
+use Carbon\CarbonImmutable;
+use Database\Factories\ReservationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+/**
+ * Бронь покупателя. Цены — в тыйынах.
+ *
+ * @property int $id
+ * @property int $offer_id
+ * @property int $user_id
+ * @property int $quantity
+ * @property int $unit_price
+ * @property int $total_price
+ * @property int|null $commission_amount
+ * @property string $pickup_code
+ * @property ReservationStatus $status
+ * @property CarbonImmutable $reserved_at
+ * @property CarbonImmutable|null $picked_up_at
+ * @property CarbonImmutable|null $cancelled_at
+ * @property CarbonImmutable|null $no_show_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+// Из формы приходит только количество. Цены, код и статусы заполняют Actions.
+#[Fillable(['quantity'])]
+class Reservation extends Model
+{
+    /** @use HasFactory<ReservationFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => ReservationStatus::class,
+            'quantity' => 'integer',
+            'unit_price' => 'integer',
+            'total_price' => 'integer',
+            'commission_amount' => 'integer',
+            'reserved_at' => 'datetime',
+            'picked_up_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'no_show_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Offer, $this>
+     */
+    public function offer(): BelongsTo
+    {
+        return $this->belongsTo(Offer::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return HasOne<Review, $this>
+     */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+}

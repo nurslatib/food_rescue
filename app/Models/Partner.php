@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\District;
+use App\Enums\PartnerStatus;
+use App\Enums\PartnerType;
+use Carbon\CarbonImmutable;
+use Database\Factories\PartnerFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Заведение: пекарня, кофейня, кафе и т. п.
+ *
+ * @property int $id
+ * @property string $name
+ * @property PartnerType $type
+ * @property string|null $description
+ * @property string $address
+ * @property District $district
+ * @property float $lat
+ * @property float $lng
+ * @property string $phone
+ * @property PartnerStatus $status
+ * @property int $commission_rate_bp
+ * @property string $rating_avg
+ * @property int $rating_count
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+// status, комиссия и рейтинг меняются только через Actions, поэтому их нет в Fillable.
+#[Fillable(['name', 'type', 'description', 'address', 'district', 'lat', 'lng', 'phone'])]
+class Partner extends Model
+{
+    /** @use HasFactory<PartnerFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => PartnerType::class,
+            'district' => District::class,
+            'status' => PartnerStatus::class,
+            'lat' => 'float',
+            'lng' => 'float',
+            'commission_rate_bp' => 'integer',
+            'rating_avg' => 'decimal:2',
+            'rating_count' => 'integer',
+        ];
+    }
+
+    /**
+     * Сотрудники заведения.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function staff(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    /**
+     * @return HasMany<Offer, $this>
+     */
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class);
+    }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === PartnerStatus::Active;
+    }
+}

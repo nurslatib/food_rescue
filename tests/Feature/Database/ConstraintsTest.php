@@ -1,0 +1,59 @@
+<?php
+
+use App\Models\Offer;
+use App\Models\Reservation;
+use App\Models\Review;
+use Illuminate\Database\QueryException;
+
+test('база не даёт сохранить отрицательный остаток', function () {
+    $offer = Offer::factory()->create();
+
+    $offer->quantity_available = -1;
+
+    expect(fn () => $offer->save())->toThrow(QueryException::class);
+});
+
+test('остаток не может быть больше общего количества', function () {
+    $offer = Offer::factory()->create(['quantity_total' => 3, 'quantity_available' => 3]);
+
+    $offer->quantity_available = 4;
+
+    expect(fn () => $offer->save())->toThrow(QueryException::class);
+});
+
+test('цена со скидкой должна быть меньше исходной', function () {
+    expect(fn () => Offer::factory()->create(['original_price' => 10000, 'price' => 10000]))
+        ->toThrow(QueryException::class);
+});
+
+test('код выдачи не повторяется в пределах одного офера', function () {
+    $offer = Offer::factory()->create();
+    Reservation::factory()->for($offer)->create(['pickup_code' => '123456']);
+
+    expect(fn () => Reservation::factory()->for($offer)->create(['pickup_code' => '123456']))
+        ->toThrow(QueryException::class);
+});
+
+test('один и тот же код допустим у разных оферов', function () {
+    Reservation::factory()->create(['pickup_code' => '123456']);
+    Reservation::factory()->create(['pickup_code' => '123456']);
+
+    expect(Reservation::where('pickup_code', '123456')->count())->toBe(2);
+});
+
+test('в брони должно быть хотя бы одно место', function () {
+    expect(fn () => Reservation::factory()->create(['quantity' => 0]))
+        ->toThrow(QueryException::class);
+});
+
+test('рейтинг отзыва от 1 до 5', function (int $rating) {
+    expect(fn () => Review::factory()->create(['rating' => $rating]))
+        ->toThrow(QueryException::class);
+})->with([0, 6]);
+
+test('на одну бронь можно оставить только один отзыв', function () {
+    $review = Review::factory()->create();
+
+    expect(fn () => Review::factory()->create(['reservation_id' => $review->reservation_id]))
+        ->toThrow(QueryException::class);
+});
