@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /*
@@ -16,3 +17,20 @@ pest()->extend(TestCase::class)
 */
 pest()->extend(TestCase::class)
     ->in('Unit');
+
+/*
+| Проверяет, что вызов бросил ошибку валидации именно по этому полю.
+| Actions бросают ValidationException, и важно, к какому полю формы она относится.
+*/
+function expectValidationError(Closure $call, string $field): void
+{
+    try {
+        $call();
+    } catch (ValidationException $e) {
+        expect($e->errors())->toHaveKey($field);
+
+        return;
+    }
+
+    test()->fail("Ожидалась ошибка валидации поля «{$field}».");
+}

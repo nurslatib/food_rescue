@@ -79,6 +79,15 @@ class Offer extends Model
     }
 
     /**
+     * Снять с продажи можно, пока офер продаётся (или распродан) и окно выдачи не закончилось.
+     */
+    public function isCancellable(): bool
+    {
+        return in_array($this->status, [OfferStatus::Active, OfferStatus::SoldOut], true)
+            && $this->pickup_end->isFuture();
+    }
+
+    /**
      * Скидка в процентах для витрины, округлённая вниз:
      * лучше показать 33%, чем пообещать 34%.
      */

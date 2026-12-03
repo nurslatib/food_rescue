@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Actions\Offers;
+
+use App\Enums\OfferKind;
+use App\Enums\OfferStatus;
+use App\Models\Offer;
+use App\Models\Partner;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Публикация офера. Здесь проверяются бизнес-правила 1–3 из CLAUDE.md:
+ * скидка, окно выдачи и срок годности. Формат полей (обязательность,
+ * числа) проверяет форма, а эти правила — здесь, чтобы их нельзя было
+ * обойти, откуда бы ни пришёл вызов.
+ */
+class PublishOffer
+{
+    /**
+     * @param  array{kind: OfferKind, title: string, description: ?string, original_price: int, price: int, quantity_total: int, pickup_start: CarbonImmutable, pickup_end: CarbonImmutable, best_before: ?CarbonImmutable}  $data
+     *
+     * @throws ValidationException
+     * @throws AuthorizationException
+     */
+    public function handle(Partner $partner, array $data): Offer
+    {
+        // Policy уже проверила это в форме, но Action не должен полагаться на вызывающего.
+        if (! $partner->isActive()) {
+            throw new AuthorizationException(__('Заведение ещё не одобрено или приостановлено.'));
+        }
+
+        $this->ensureDiscount($data['original_price'], $data['price']);
+        $this->ensurePickupWindow($data['pickup_start'], $data['pickup_end']);
+
+        if ($data['kind'] === OfferKind::Item) {
+            $this->ensureBestBefore($data['best_before'], $data['pickup_end']);
+        } else {
+            // У сюрприз-бокса состав заранее неизвестен, срока годности нет.
+            $data['best_before'] = null;
+        }
+
+        $offer = new Offer($data);
+        $offer->partner_id = $partner->id;
+        $offer->quantity_available = $data['quantity_total'];
+        $offer->status = OfferStatus::Active;
+        $offer->save();
+
+        return $offer;
+    }
+
+    /**
+     * price <= original_price * 0.8. Сравниваем в целых числах:
+     * price * 100 <= original_price * (100 - 20).
+     */
+    private function ensureDiscount(int $originalPrice, int $price): void
+    {
+        $minPercent = config('foodrescue.offer.min_discount_percent');
+
+        if ($price * 100 > $originalPrice * (100 - $minPercent)) {
+            throw ValidationException::withMessages([
+                'price' => __('Скидка должна быть не меньше :percent%.', ['percent' => $minPercent]),
+            ]);
+        }
+    }
+
+    private function ensurePickupWindow(CarbonImmutable $start, CarbonImmutable $end): void
+    {
+        $maxHours = config('foodrescue.offer.max_pickup_window_hours');
+
+        if ($end->lessThanOrEqualTo($start)) {
+            throw ValidationException::withMessages([
+                'pickup_end' => __('Конец окна выдачи должен быть позже начала.'),
+            ]);
+        }
+
+        if (! $end->isFuture()) {
+            throw ValidationException::withMessages([
+                'pickup_end' => __('Окно выдачи уже закончилось.'),
+            ]);
+        }
+
+        if ($end->greaterThan(now()->addHours($maxHours))) {
+            throw ValidationException::withMessages([
+                'pickup_end' => __('Окно выдачи должно закончиться не позже чем через :hours ч.', ['hours' => $maxHours]),
+            ]);
+        }
+    }
+
+    /**
+     * Товар с истёкшим сроком продавать нельзя ни при каких условиях,
+     * поэтому и забрать его можно только до конца дня best_before.
+     */
+    private function ensureBestBefore(?CarbonImmutable $bestBefore, CarbonImmutable $end): void
+    {
+        if ($bestBefore === null) {
+            throw ValidationException::withMessages([
+                'best_before' => __('Укажите, до какого числа годен товар.'),
+            ]);
+        }
+
+        if ($bestBefore->startOfDay()->lessThan(today())) {
+            throw ValidationException::withMessages([
+                'best_before' => __('Срок годности уже истёк.'),
+            ]);
+        }
+
+        if ($end->greaterThan($bestBefore->endOfDay())) {
+            throw ValidationException::withMessages([
+                'pickup_end' => __('Окно выдачи должно закончиться до конца дня, когда истекает срок годности.'),
+            ]);
+        }
+    }
+}

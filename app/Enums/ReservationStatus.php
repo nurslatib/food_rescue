@@ -18,4 +18,17 @@ enum ReservationStatus: string
             self::NoShow => __('Не пришёл'),
         };
     }
+
+    /**
+     * Цвет бейджа Flux.
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Reserved => 'blue',
+            self::PickedUp => 'green',
+            self::Cancelled => 'zinc',
+            self::NoShow => 'red',
+        };
+    }
 }

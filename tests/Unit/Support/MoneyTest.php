@@ -20,3 +20,22 @@ test('тысячи отделяются неразрывным пробелом'
 test('ноль', function () {
     expect(Money::format(0))->toBe("0\u{00A0}сом");
 });
+
+test('parse переводит сомы из формы в тыйыны', function (string $input, int $expected) {
+    expect(Money::parse($input))->toBe($expected);
+})->with([
+    ['150', 15000],
+    ['150,5', 15050],
+    ['150.50', 15050],
+    ['0,29', 29],
+    ['1 250', 125000],
+    [" 1\u{00A0}250,75 ", 125075],
+]);
+
+test('parse возвращает null для мусора', function (?string $input) {
+    expect(Money::parse($input))->toBeNull();
+})->with([null, '', 'abc', '-5', '1,234', '12,3,4', '1e3']);
+
+test('toInput и parse — взаимно обратные', function (int $tyiyn) {
+    expect(Money::parse(Money::toInput($tyiyn)))->toBe($tyiyn);
+})->with([0, 5, 15000, 15050, 125075]);

@@ -18,4 +18,17 @@ enum OfferStatus: string
             self::Cancelled => __('Отменено'),
         };
     }
+
+    /**
+     * Цвет бейджа Flux.
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Active => 'green',
+            self::SoldOut => 'amber',
+            self::Expired => 'zinc',
+            self::Cancelled => 'red',
+        };
+    }
 }
