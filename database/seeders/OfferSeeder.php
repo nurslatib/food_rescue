@@ -1,0 +1,207 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\OfferStatus;
+use App\Enums\PartnerStatus;
+use App\Enums\ReservationStatus;
+use App\Models\Offer;
+use App\Models\Partner;
+use App\Models\Reservation;
+use App\Models\Review;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+/**
+ * Оферы «на сегодня» во всех статусах и брони к ним.
+ * Время считается от момента запуска сида, поэтому данные всегда свежие.
+ */
+class OfferSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $aigul = User::where('phone', '+996555000001')->sole();
+        $bakyt = User::where('phone', '+996555000002')->sole();
+        $ermek = User::where('phone', '+996555000003')->sole();
+
+        $tandyr = Partner::where('name', 'Тёплый тандыр')->sole();
+        $coffee = Partner::where('name', 'Зерно и пар')->sole();
+        $now = now();
+
+        // У «Тёплого тандыра» оферы во всех статусах: удобно смотреть кабинет партнёра.
+        $boxNow = $this->offer($tandyr, [
+            'title' => 'Сюрприз-бокс с выпечкой',
+            'description' => 'Примерно: 2 самсы, лепёшка, 3 булочки.',
+            'original_price' => 60000,
+            'price' => 30000,
+            'quantity_total' => 6,
+            // Окно выдачи уже идёт — фильтр «можно забрать сейчас».
+            'pickup_start' => $now->subMinutes(30),
+            'pickup_end' => $now->addHours(2),
+        ]);
+        $this->reserve($boxNow, $aigul, 2);
+        $this->reserve($boxNow, $bakyt, 1);
+        $this->reserve($boxNow, $bakyt, 1, ReservationStatus::Cancelled);
+
+        $soldOut = $this->offer($tandyr, [
+            'title' => 'Лепёшки из тандыра',
+            'description' => 'Набор из 4 лепёшек.',
+            'original_price' => 20000,
+            'price' => 12000,
+            'quantity_total' => 2,
+            'pickup_start' => $now->addHour(),
+            'pickup_end' => $now->addHours(3),
+        ]);
+        $this->reserve($soldOut, $aigul, 1);
+        $this->reserve($soldOut, $bakyt, 1);
+
+        $expired = $this->offer($tandyr, [
+            'title' => 'Утренний сюрприз-бокс',
+            'description' => 'Круассаны и булочки с утра.',
+            'original_price' => 50000,
+            'price' => 25000,
+            'quantity_total' => 4,
+            'pickup_start' => $now->subHours(4),
+            'pickup_end' => $now->subHours(2),
+        ], OfferStatus::Expired);
+        $pickedUp = $this->reserve($expired, $aigul, 1, ReservationStatus::PickedUp);
+        $this->reserve($expired, $ermek, 1, ReservationStatus::NoShow);
+
+        $this->offer($tandyr, [
+            'title' => 'Самса с тыквой',
+            'description' => 'Отменили: всё раскупили днём.',
+            'original_price' => 15000,
+            'price' => 9000,
+            'quantity_total' => 5,
+            'pickup_start' => $now->addHours(2),
+            'pickup_end' => $now->addHours(4),
+        ], OfferStatus::Cancelled);
+
+        // Отзыв на выданную бронь и пересчитанный рейтинг заведения.
+        $review = new Review(['rating' => 5, 'comment' => 'Всё свежее, спасибо!']);
+        $review->reservation_id = $pickedUp->id;
+        $review->user_id = $aigul->id;
+        $review->partner_id = $tandyr->id;
+        $review->save();
+        $tandyr->rating_avg = 5;
+        $tandyr->rating_count = 1;
+        $tandyr->save();
+
+        // Кофейня: конкретный товар с датой «годен до».
+        $this->offer($coffee, [
+            'kind' => 'item',
+            'title' => 'Чизкейк «Нью-Йорк», 2 куска',
+            'description' => 'Годен до конца сегодняшнего дня.',
+            'original_price' => 44000,
+            'price' => 26000,
+            'quantity_total' => 3,
+            // Окно уже идёт и обрезано концом дня: срок годности — сегодня,
+            // а сид могут запустить и поздно вечером.
+            'pickup_start' => $now->subMinutes(15),
+            'pickup_end' => min($now->addHours(3), $now->endOfDay()),
+            'best_before' => $now->toDateString(),
+        ]);
+        $coffeeExpired = $this->offer($coffee, [
+            'title' => 'Сюрприз-бокс к кофе',
+            'description' => 'Печенье и маффины.',
+            'original_price' => 30000,
+            'price' => 15000,
+            'quantity_total' => 3,
+            'pickup_start' => $now->subHours(5),
+            'pickup_end' => $now->subHours(3),
+        ], OfferStatus::Expired);
+        $this->reserve($coffeeExpired, $ermek, 1, ReservationStatus::NoShow);
+
+        // Ещё один no-show заблокированного покупателя — всего три за 30 дней.
+        $otherExpired = $this->offer(Partner::where('name', 'Медовый слой')->sole(), [
+            'title' => 'Пирожные дня',
+            'description' => 'Ассорти из 4 пирожных.',
+            'original_price' => 40000,
+            'price' => 24000,
+            'quantity_total' => 2,
+            'pickup_start' => $now->subHours(6),
+            'pickup_end' => $now->subHours(4),
+        ], OfferStatus::Expired);
+        $this->reserve($otherExpired, $ermek, 1, ReservationStatus::NoShow);
+
+        // Остальным одобренным заведениям — по одному активному сюрприз-боксу.
+        Partner::where('status', PartnerStatus::Active)
+            ->whereDoesntHave('offers')
+            ->each(function (Partner $partner) use ($now) {
+                $this->offer($partner, [
+                    'title' => 'Сюрприз-бокс',
+                    'description' => 'То, что осталось к вечеру.',
+                    'original_price' => 50000,
+                    'price' => 25000,
+                    'quantity_total' => 5,
+                    'pickup_start' => $now->addHour(),
+                    'pickup_end' => $now->addHours(3),
+                ]);
+            });
+
+        // У приостановленного заведения тоже есть офер: покупатели не должны его видеть.
+        $this->offer(Partner::where('name', 'Боорсок и чай')->sole(), [
+            'title' => 'Боорсоки к чаю',
+            'description' => 'Пакет боорсоков.',
+            'original_price' => 20000,
+            'price' => 10000,
+            'quantity_total' => 4,
+            'pickup_start' => $now->addHour(),
+            'pickup_end' => $now->addHours(3),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function offer(Partner $partner, array $attributes, OfferStatus $status = OfferStatus::Active): Offer
+    {
+        return Offer::factory()->for($partner)->create([
+            'kind' => 'surprise_box',
+            'best_before' => null,
+            ...$attributes,
+            'quantity_available' => $attributes['quantity_total'],
+            'status' => $status,
+            'cancelled_at' => $status === OfferStatus::Cancelled ? now() : null,
+        ]);
+    }
+
+    /**
+     * Создаёт бронь и держит остаток офера согласованным: отменённые брони
+     * место не занимают, остальные — занимают. При остатке 0 офер sold_out.
+     */
+    private function reserve(Offer $offer, User $user, int $quantity, ReservationStatus $status = ReservationStatus::Reserved): Reservation
+    {
+        $reservedAt = $offer->pickup_start->subHour();
+
+        $factory = Reservation::factory()->for($offer)->for($user);
+        $factory = match ($status) {
+            ReservationStatus::Reserved => $factory,
+            ReservationStatus::PickedUp => $factory->pickedUp(),
+            ReservationStatus::Cancelled => $factory->cancelled(),
+            ReservationStatus::NoShow => $factory->noShow(),
+        };
+
+        $reservation = $factory->create([
+            'quantity' => $quantity,
+            'reserved_at' => $reservedAt,
+            'picked_up_at' => $status === ReservationStatus::PickedUp ? $offer->pickup_start->addMinutes(20) : null,
+            'cancelled_at' => $status === ReservationStatus::Cancelled ? $reservedAt->addMinutes(10) : null,
+            'no_show_at' => $status === ReservationStatus::NoShow
+                ? $offer->pickup_end->addMinutes(config('foodrescue.no_show.grace_minutes'))
+                : null,
+        ]);
+
+        if ($status !== ReservationStatus::Cancelled) {
+            $offer->quantity_available -= $quantity;
+
+            if ($offer->quantity_available === 0 && $offer->status === OfferStatus::Active) {
+                $offer->status = OfferStatus::SoldOut;
+            }
+
+            $offer->save();
+        }
+
+        return $reservation;
+    }
+}
