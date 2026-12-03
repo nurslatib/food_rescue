@@ -17,6 +17,14 @@
                         <flux:sidebar.item icon="calendar-days" :href="route('partner.today')" :current="request()->routeIs('partner.today')" wire:navigate>
                             {{ __('Сегодня') }}
                         </flux:sidebar.item>
+                        @can('create', \App\Models\Offer::class)
+                            <flux:sidebar.item icon="plus" :href="route('partner.offers.create')" :current="request()->routeIs('partner.offers.create')" wire:navigate>
+                                {{ __('Новое предложение') }}
+                            </flux:sidebar.item>
+                        @endcan
+                        <flux:sidebar.item icon="qr-code" :href="route('partner.pickup')" :current="request()->routeIs('partner.pickup')" wire:navigate>
+                            {{ __('Выдача') }}
+                        </flux:sidebar.item>
                         @break
 
                     @case(\App\Enums\UserRole::Admin)

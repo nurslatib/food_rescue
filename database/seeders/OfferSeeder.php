@@ -77,6 +77,18 @@ class OfferSeeder extends Seeder
             'pickup_end' => $now->addHours(4),
         ], OfferStatus::Cancelled);
 
+        // Вчерашний офер — для кнопки «Повторить вчерашний» в форме публикации.
+        $yesterday = $this->offer($tandyr, [
+            'title' => 'Вечерний сюрприз-бокс',
+            'description' => 'Примерно: 3 самсы, 2 лепёшки, сладкая выпечка.',
+            'original_price' => 70000,
+            'price' => 35000,
+            'quantity_total' => 5,
+            'pickup_start' => $now->subDay()->setTime(19, 0),
+            'pickup_end' => $now->subDay()->setTime(21, 0),
+        ], OfferStatus::Expired);
+        $this->reserve($yesterday, $bakyt, 2, ReservationStatus::PickedUp);
+
         // Отзыв на выданную бронь и пересчитанный рейтинг заведения.
         $review = new Review(['rating' => 5, 'comment' => 'Всё свежее, спасибо!']);
         $review->reservation_id = $pickedUp->id;
