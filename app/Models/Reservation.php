@@ -56,6 +56,15 @@ class Reservation extends Model
     }
 
     /**
+     * Покупатель может отменить активную бронь, пока не началось окно выдачи.
+     */
+    public function isCancellable(): bool
+    {
+        return $this->status === ReservationStatus::Reserved
+            && $this->offer->pickup_start->isFuture();
+    }
+
+    /**
      * @return BelongsTo<Offer, $this>
      */
     public function offer(): BelongsTo

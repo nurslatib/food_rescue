@@ -13,6 +13,12 @@
             <x-locale-switcher class="me-2" />
 
             @auth
+                @if (auth()->user()->hasRole(\App\Enums\UserRole::Buyer))
+                    <flux:button :href="route('reservations.index')" variant="ghost" size="sm" icon="ticket" class="me-1" wire:navigate data-test="my-reservations-link">
+                        {{ __('Мои брони') }}
+                    </flux:button>
+                @endif
+
                 <flux:dropdown position="bottom" align="end">
                     <flux:profile :initials="auth()->user()->initials()" icon-trailing="chevron-down" data-test="user-menu" />
 

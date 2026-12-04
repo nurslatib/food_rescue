@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Actions\Reservations;
+
+use App\Enums\OfferStatus;
+use App\Enums\ReservationStatus;
+use App\Models\Offer;
+use App\Models\Reservation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Отмена брони покупателем (правило 5). Количество возвращается в офер.
+ * Что бронь своя, проверяет ReservationPolicy.
+ */
+class CancelReservation
+{
+    /**
+     * @throws ValidationException
+     */
+    public function handle(Reservation $reservation): Reservation
+    {
+        return DB::transaction(function () use ($reservation) {
+            // Блокируем офер, как и при бронировании: остаток меняется только под блокировкой.
+            $offer = Offer::lockForUpdate()->findOrFail($reservation->offer_id);
+            $reservation = Reservation::lockForUpdate()->findOrFail($reservation->id);
+            $reservation->setRelation('offer', $offer);
+
+            if (! $reservation->isCancellable()) {
+                throw ValidationException::withMessages([
+                    'reservation' => __('Эту бронь уже нельзя отменить.'),
+                ]);
+            }
+
+            $reservation->status = ReservationStatus::Cancelled;
+            $reservation->cancelled_at = now();
+            $reservation->save();
+
+            $offer->quantity_available += $reservation->quantity;
+
+            // Распроданный офер снова в продаже. Снятый партнёром — нет:
+            // партнёр сам решил его не продавать.
+            if ($offer->status === OfferStatus::SoldOut) {
+                $offer->status = OfferStatus::Active;
+            }
+
+            $offer->save();
+
+            return $reservation;
+        });
+    }
+}

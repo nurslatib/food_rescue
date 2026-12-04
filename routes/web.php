@@ -1,11 +1,19 @@
 <?php
 
 use App\Http\Controllers\LocaleController;
+use App\Livewire\Buyer\MyReservations;
+use App\Livewire\Feed;
+use App\Livewire\OfferShow;
 use App\Livewire\Partner\Apply;
 use Illuminate\Support\Facades\Route;
 
-// Главная: лента оферов для покупателей и гостей (появится на этапе 3).
-Route::view('/', 'home')->name('home');
+// Лента и карточка офера открыты всем, включая гостей.
+Route::livewire('/', Feed::class)->name('home');
+Route::livewire('offers/{offer}', OfferShow::class)->name('offers.show');
+
+Route::livewire('reservations', MyReservations::class)
+    ->middleware(['auth', 'role:buyer'])
+    ->name('reservations.index');
 
 Route::post('locale/{locale}', [LocaleController::class, 'update'])->name('locale.update');
 

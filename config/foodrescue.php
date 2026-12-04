@@ -23,6 +23,12 @@ return [
         'max_quantity' => 50,
     ],
 
+    'feed' => [
+        // Сколько ближайших оферов показываем в ленте и на карте. Пагинации нет:
+        // при десятках заведений хватает, а карте нужны все точки сразу.
+        'limit' => 100,
+    ],
+
     'reservation' => [
         'max_quantity_per_reservation' => 2,
         'max_active_reservations' => 3,

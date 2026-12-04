@@ -20,7 +20,73 @@ function addOsmTiles(map) {
     }).addTo(map);
 }
 
+/**
+ * Подпись маркера собираем через DOM и textContent, а не строкой HTML:
+ * названия заведений вводят люди, и в них может оказаться разметка.
+ */
+function offerPopup(point, linkText) {
+    const box = document.createElement('div');
+
+    const partner = document.createElement('div');
+    partner.className = 'text-xs text-zinc-500';
+    partner.textContent = point.partner;
+
+    const title = document.createElement('div');
+    title.className = 'font-semibold';
+    title.textContent = `${point.title} · ${point.price}`;
+
+    const link = document.createElement('a');
+    link.href = point.url;
+    link.textContent = linkText;
+
+    box.append(partner, title, link);
+
+    return box;
+}
+
 document.addEventListener('alpine:init', () => {
+    // Карта ленты: маркер на каждый офер, по клику — подпись со ссылкой на карточку.
+    window.Alpine.data('offersMap', ({ points, center, zoom, linkText }) => {
+        let map = null;
+
+        return {
+            init() {
+                map = L.map(this.$el).setView(center, zoom);
+                addOsmTiles(map);
+
+                const markers = points.map((point) =>
+                    L.marker([point.lat, point.lng]).addTo(map).bindPopup(offerPopup(point, linkText)),
+                );
+
+                // Показываем все точки сразу, если их больше одной.
+                if (markers.length > 1) {
+                    map.fitBounds(L.featureGroup(markers).getBounds().pad(0.1));
+                }
+            },
+
+            destroy() {
+                map?.remove();
+            },
+        };
+    });
+
+    // Карта в карточке офера: одна точка, без перетаскивания.
+    window.Alpine.data('pointMap', ({ lat, lng, zoom }) => {
+        let map = null;
+
+        return {
+            init() {
+                map = L.map(this.$el).setView([lat, lng], zoom);
+                addOsmTiles(map);
+                L.marker([lat, lng]).addTo(map);
+            },
+
+            destroy() {
+                map?.remove();
+            },
+        };
+    });
+
     // Выбор точки заведения: маркер можно перетащить, кликнуть по карте
     // или взять координаты из браузера.
     window.Alpine.data('locationPicker', ({ lat, lng, zoom, deniedMessage }) => {

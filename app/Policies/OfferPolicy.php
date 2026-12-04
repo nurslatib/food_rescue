@@ -5,9 +5,31 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\Offer;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class OfferPolicy
 {
+    /**
+     * Карточку офера видят все, включая гостей, но только у одобренного
+     * заведения. Для остальных — 404, а не 403: незачем сообщать, что офер есть.
+     */
+    public function view(?User $user, Offer $offer): Response
+    {
+        return $offer->partner->isActive()
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
+     * Бронирует только покупатель. Сотрудник заведения и админ — нет:
+     * иначе заведение могло бы выкупать своё само.
+     * Можно ли забронировать этот офер прямо сейчас, решает ReserveOffer.
+     */
+    public function reserve(User $user, Offer $offer): bool
+    {
+        return $user->hasRole(UserRole::Buyer);
+    }
+
     /**
      * Публиковать может сотрудник заведения, одобренного админом.
      * Заявка на модерации и приостановленное заведение публиковать не могут.

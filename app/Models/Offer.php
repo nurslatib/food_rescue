@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Enums\OfferKind;
 use App\Enums\OfferStatus;
+use App\Enums\PartnerStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\OfferFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -76,6 +79,51 @@ class Offer extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    /**
+     * Оферы, которые покупатель может забронировать прямо сейчас:
+     * активные, с остатком, окно не закончилось, заведение одобрено.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    #[Scope]
+    protected function visibleToBuyers(Builder $query): void
+    {
+        $query->where('offers.status', OfferStatus::Active)
+            ->where('offers.quantity_available', '>', 0)
+            ->where('offers.pickup_end', '>', now())
+            ->whereRelation('partner', 'status', PartnerStatus::Active);
+    }
+
+    /**
+     * Добавляет колонку distance_km — расстояние до заведения по формуле
+     * гаверсинуса (радиус Земли 6371 км). Координаты передаются параметрами,
+     * а не вклеиваются в SQL, поэтому подставить в запрос чужой код нельзя.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    #[Scope]
+    protected function withDistanceFrom(Builder $query, float $lat, float $lng): void
+    {
+        $query->join('partners', 'partners.id', '=', 'offers.partner_id')
+            ->select('offers.*')
+            ->selectRaw(
+                '2 * 6371 * asin(sqrt('
+                .'power(sin(radians(partners.lat - ?) / 2), 2)'
+                .' + cos(radians(?)) * cos(radians(partners.lat))'
+                .' * power(sin(radians(partners.lng - ?) / 2), 2)'
+                .')) as distance_km',
+                [$lat, $lat, $lng],
+            );
+    }
+
+    /**
+     * Можно ли забрать прямо сейчас: окно выдачи уже идёт.
+     */
+    public function isPickupNow(): bool
+    {
+        return $this->pickup_start->isPast() && $this->pickup_end->isFuture();
     }
 
     /**

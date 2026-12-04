@@ -10,6 +10,22 @@ use App\Models\User;
 class ReservationPolicy
 {
     /**
+     * Бронь и её код выдачи видит только сам покупатель.
+     */
+    public function view(User $user, Reservation $reservation): bool
+    {
+        return $user->id === $reservation->user_id;
+    }
+
+    /**
+     * Отменить можно только свою бронь. Можно ли отменить её сейчас, решает CancelReservation.
+     */
+    public function cancel(User $user, Reservation $reservation): bool
+    {
+        return $user->id === $reservation->user_id;
+    }
+
+    /**
      * Подтвердить выдачу может только сотрудник заведения, чей это офер.
      * Приостановленное заведение тоже выдаёт: покупатель уже забронировал.
      */
