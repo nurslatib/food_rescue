@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 enum PartnerType: string
 {
+    use HasOptions;
+
     case Bakery = 'bakery';
     case Coffee = 'coffee';
     case Confectionery = 'confectionery';

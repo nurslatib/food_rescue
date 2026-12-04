@@ -20,7 +20,7 @@
 
     <form wire:submit="publish" class="mt-6 space-y-6">
         <flux:radio.group wire:model.live="kind" :label="__('Что продаёте')" variant="segmented">
-            @foreach ($this->kinds() as $value => $label)
+            @foreach (\App\Enums\OfferKind::options() as $value => $label)
                 <flux:radio :value="$value" :label="$label" />
             @endforeach
         </flux:radio.group>

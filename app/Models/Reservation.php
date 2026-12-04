@@ -6,6 +6,8 @@ use App\Enums\ReservationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,6 +55,18 @@ class Reservation extends Model
             'cancelled_at' => 'datetime',
             'no_show_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Активные брони: ждут выдачи. Колонка с именем таблицы — чтобы скоуп
+     * работал и в запросах с join к offers.
+     *
+     * @param  Builder<Reservation>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->where('reservations.status', ReservationStatus::Reserved);
     }
 
     /**

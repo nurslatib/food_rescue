@@ -26,7 +26,7 @@ class MyReservations extends Component
     public function active(): Collection
     {
         return Auth::user()->reservations()
-            ->where('reservations.status', ReservationStatus::Reserved)
+            ->active()
             ->with('offer.partner')
             ->join('offers', 'offers.id', '=', 'reservations.offer_id')
             ->select('reservations.*')

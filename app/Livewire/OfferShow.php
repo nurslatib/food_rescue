@@ -3,19 +3,19 @@
 namespace App\Livewire;
 
 use App\Actions\Reservations\ReserveOffer;
-use App\Enums\ReservationStatus;
+use App\Livewire\Concerns\RateLimitsActions;
 use App\Models\Offer;
 use App\Models\Reservation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('layouts::public')]
 class OfferShow extends Component
 {
+    use RateLimitsActions;
+
     public Offer $offer;
 
     public int $quantity = 1;
@@ -38,7 +38,7 @@ class OfferShow extends Component
         }
 
         $this->authorize('reserve', $this->offer);
-        $this->ensureNotThrottled();
+        $this->rateLimit('reserve', 'reservation');
 
         $reserveOffer->handle(Auth::user(), $this->offer, $this->quantity);
 
@@ -71,7 +71,7 @@ class OfferShow extends Component
 
         return $this->offer->reservations()
             ->where('user_id', Auth::id())
-            ->where('status', ReservationStatus::Reserved)
+            ->active()
             ->first();
     }
 
@@ -93,18 +93,5 @@ class OfferShow extends Component
     public function render(): View
     {
         return view('livewire.offer-show')->title($this->offer->title);
-    }
-
-    private function ensureNotThrottled(): void
-    {
-        $key = 'reserve:'.Auth::id();
-
-        if (RateLimiter::tooManyAttempts($key, config('foodrescue.rate_limits.reserve'))) {
-            throw ValidationException::withMessages([
-                'reservation' => __('Слишком много попыток. Повторите через :seconds с.', ['seconds' => RateLimiter::availableIn($key)]),
-            ]);
-        }
-
-        RateLimiter::hit($key, 60);
     }
 }

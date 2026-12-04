@@ -197,14 +197,6 @@ class CreateOffer extends Component
     }
 
     /**
-     * @return array<string, string>
-     */
-    public function kinds(): array
-    {
-        return collect(OfferKind::cases())->mapWithKeys(fn (OfferKind $k) => [$k->value => $k->label()])->all();
-    }
-
-    /**
      * Сумма должна разбираться Money::parse и быть больше нуля.
      */
     private function moneyRule(): Closure

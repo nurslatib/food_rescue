@@ -75,7 +75,7 @@ class ReserveOffer
             ]);
         }
 
-        $active = $user->reservations()->where('status', ReservationStatus::Reserved);
+        $active = $user->reservations()->active();
         $maxActive = config('foodrescue.reservation.max_active_reservations');
 
         if ((clone $active)->where('offer_id', $offer->id)->exists()) {

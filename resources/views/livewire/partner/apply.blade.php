@@ -8,13 +8,13 @@
         <flux:input wire:model="name" :label="__('Название')" required autofocus />
 
         <flux:select wire:model="type" :label="__('Тип заведения')" :placeholder="__('Выберите тип')" required>
-            @foreach ($this->types() as $value => $label)
+            @foreach (\App\Enums\PartnerType::options() as $value => $label)
                 <flux:select.option :value="$value">{{ $label }}</flux:select.option>
             @endforeach
         </flux:select>
 
         <flux:select wire:model="district" :label="__('Район')" :placeholder="__('Выберите район')" required>
-            @foreach ($this->districts() as $value => $label)
+            @foreach (\App\Enums\District::options() as $value => $label)
                 <flux:select.option :value="$value">{{ $label }}</flux:select.option>
             @endforeach
         </flux:select>

@@ -110,20 +110,4 @@ class Feed extends Component
     {
         $this->reset('type', 'district', 'pickupNow');
     }
-
-    /**
-     * @return array<string, string>
-     */
-    public function types(): array
-    {
-        return collect(PartnerType::cases())->mapWithKeys(fn (PartnerType $t) => [$t->value => $t->label()])->all();
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function districts(): array
-    {
-        return collect(District::cases())->mapWithKeys(fn (District $d) => [$d->value => $d->label()])->all();
-    }
 }

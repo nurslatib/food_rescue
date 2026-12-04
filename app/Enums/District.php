@@ -2,11 +2,15 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 /**
  * Районы Бишкека.
  */
 enum District: string
 {
+    use HasOptions;
+
     case Leninsky = 'leninsky';
     case Oktyabrsky = 'oktyabrsky';
     case Pervomaysky = 'pervomaysky';

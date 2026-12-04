@@ -3,12 +3,11 @@
 namespace App\Livewire\Partner;
 
 use App\Actions\Reservations\ConfirmPickup;
-use App\Enums\ReservationStatus;
+use App\Livewire\Concerns\RateLimitsActions;
 use App\Models\Reservation;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -23,6 +22,8 @@ use Livewire\Component;
 #[Title('Выдача')]
 class Pickup extends Component
 {
+    use RateLimitsActions;
+
     public string $code = '';
 
     /**
@@ -41,7 +42,8 @@ class Pickup extends Component
         $this->foundIds = [];
         $this->confirmedMessage = '';
 
-        $this->ensureNotThrottled();
+        // Лимит на сотрудника, чтобы код нельзя было подобрать перебором.
+        $this->rateLimit('pickup_code', 'code');
 
         // Покупатель может продиктовать код с пробелами: «123 456».
         $this->code = preg_replace('/\D/', '', $this->code);
@@ -50,7 +52,7 @@ class Pickup extends Component
 
         $this->foundIds = Reservation::query()
             ->where('pickup_code', $this->code)
-            ->where('status', ReservationStatus::Reserved)
+            ->active()
             ->whereRelation('offer', 'partner_id', Auth::user()->partner_id)
             ->pluck('id')
             ->all();
@@ -87,22 +89,5 @@ class Pickup extends Component
     public function found(): Collection
     {
         return Reservation::with(['offer', 'user'])->whereKey($this->foundIds)->get();
-    }
-
-    /**
-     * Ограничиваем попытки на сотрудника, чтобы код нельзя было подобрать перебором.
-     * Считаем все попытки, и верные тоже: так проще и честнее для подсчёта.
-     */
-    private function ensureNotThrottled(): void
-    {
-        $key = 'pickup-code:'.Auth::id();
-
-        if (RateLimiter::tooManyAttempts($key, config('foodrescue.rate_limits.pickup_code'))) {
-            throw ValidationException::withMessages([
-                'code' => __('Слишком много попыток. Повторите через :seconds с.', ['seconds' => RateLimiter::availableIn($key)]),
-            ]);
-        }
-
-        RateLimiter::hit($key, 60);
     }
 }

@@ -11,14 +11,14 @@
     <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <flux:select wire:model.live="type" :placeholder="__('Все заведения')" data-test="filter-type">
             <flux:select.option value="">{{ __('Все заведения') }}</flux:select.option>
-            @foreach ($this->types() as $value => $label)
+            @foreach (\App\Enums\PartnerType::options() as $value => $label)
                 <flux:select.option :value="$value">{{ $label }}</flux:select.option>
             @endforeach
         </flux:select>
 
         <flux:select wire:model.live="district" :placeholder="__('Все районы')" data-test="filter-district">
             <flux:select.option value="">{{ __('Все районы') }}</flux:select.option>
-            @foreach ($this->districts() as $value => $label)
+            @foreach (\App\Enums\District::options() as $value => $label)
                 <flux:select.option :value="$value">{{ $label }}</flux:select.option>
             @endforeach
         </flux:select>

@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 enum OfferKind: string
 {
+    use HasOptions;
+
     case SurpriseBox = 'surprise_box';
     case Item = 'item';
 

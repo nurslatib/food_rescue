@@ -71,20 +71,4 @@ class Apply extends Component
 
         $this->redirectRoute('partner.today', navigate: true);
     }
-
-    /**
-     * @return array<string, string>
-     */
-    public function types(): array
-    {
-        return collect(PartnerType::cases())->mapWithKeys(fn (PartnerType $t) => [$t->value => $t->label()])->all();
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function districts(): array
-    {
-        return collect(District::cases())->mapWithKeys(fn (District $d) => [$d->value => $d->label()])->all();
-    }
 }
