@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Partners\SubmitPartnerApplication;
+use App\Models\Partner;
 use App\Models\Reservation;
 use App\Models\User;
 
@@ -28,10 +30,22 @@ test('кнопки отмены нет, если окно выдачи уже н
         ->assertSee('отменить нельзя');
 });
 
-test('«Мои брони» только для покупателей', function () {
+test('«Мои брони» для покупателей и сотрудников заведений, но не для админа', function () {
     $this->get(route('reservations.index'))->assertRedirect(route('login'));
-    $this->actingAs(User::factory()->partner()->create())->get(route('reservations.index'))->assertForbidden();
+    $this->actingAs(User::factory()->create())->get(route('reservations.index'))->assertOk();
+    $this->actingAs(User::factory()->partner()->create())->get(route('reservations.index'))->assertOk();
     $this->actingAs(User::factory()->admin()->create())->get(route('reservations.index'))->assertForbidden();
+});
+
+test('покупатель после заявки на подключение по-прежнему видит свои брони и коды', function () {
+    $buyer = User::factory()->create();
+    $reservation = Reservation::factory()->for($buyer)->create();
+
+    app(SubmitPartnerApplication::class)->handle($buyer, Partner::factory()->raw());
+
+    $this->actingAs($buyer->fresh())->get(route('reservations.index'))
+        ->assertOk()
+        ->assertSee($reservation->pickup_code);
 });
 
 test('в шапке у покупателя есть ссылка «Мои брони»', function () {

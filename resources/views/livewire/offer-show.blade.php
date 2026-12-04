@@ -64,7 +64,7 @@
                 </flux:callout.text>
             </flux:callout>
         @elseif (auth()->check() && auth()->user()->cannot('reserve', $offer))
-            <flux:text>{{ __('Бронировать могут только покупатели.') }}</flux:text>
+            <flux:text>{{ auth()->user()->partner_id === $offer->partner_id ? __('Это предложение вашего заведения.') : __('Бронировать могут только покупатели.') }}</flux:text>
         @else
             <form wire:submit="reserve" class="flex items-end gap-3">
                 @if ($this->maxQuantity() > 1)

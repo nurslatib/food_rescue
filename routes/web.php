@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Route;
 Route::livewire('/', Feed::class)->name('home');
 Route::livewire('offers/{offer}', OfferShow::class)->name('offers.show');
 
+// Сотрудник заведения тоже бронирует как покупатель, поэтому и ему нужны «Мои брони».
 Route::livewire('reservations', MyReservations::class)
-    ->middleware(['auth', 'role:buyer'])
+    ->middleware(['auth', 'role:buyer,partner'])
     ->name('reservations.index');
 
 Route::post('locale/{locale}', [LocaleController::class, 'update'])->name('locale.update');

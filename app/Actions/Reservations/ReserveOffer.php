@@ -2,7 +2,6 @@
 
 namespace App\Actions\Reservations;
 
-use App\Enums\OfferKind;
 use App\Enums\OfferStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
@@ -94,13 +93,7 @@ class ReserveOffer
 
     private function ensureOfferAvailable(Offer $offer, int $quantity): void
     {
-        $available = $offer->status === OfferStatus::Active
-            && $offer->partner->isActive()
-            && $offer->pickup_end->isFuture()
-            // Товар с истёкшим сроком не продаём ни при каких условиях.
-            && ($offer->kind !== OfferKind::Item || ! $offer->best_before->startOfDay()->lessThan(today()));
-
-        if (! $available) {
+        if (! $offer->isReservable()) {
             throw ValidationException::withMessages([
                 'reservation' => __('Это предложение уже нельзя забронировать.'),
             ]);

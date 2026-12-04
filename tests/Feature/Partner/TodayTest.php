@@ -5,6 +5,7 @@ use App\Models\Partner;
 use App\Models\Reservation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-03 15:00'));
@@ -76,4 +77,24 @@ test('приостановленное заведение видит преду�
     $this->actingAs($staff)->get(route('partner.today'))
         ->assertOk()
         ->assertSee('Заведение приостановлено');
+});
+
+test('число запросов не растёт с числом броней (нет N+1)', function () {
+    $offer = Offer::factory()->for($this->staff->partner)->create(['quantity_total' => 20, 'quantity_available' => 20]);
+
+    $countQueries = function () {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get(route('partner.today'))->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+
+    Reservation::factory()->for($offer)->create();
+    $withOne = $countQueries();
+
+    Reservation::factory()->for($offer)->count(9)->create();
+    $withTen = $countQueries();
+
+    expect($withTen)->toBe($withOne);
 });

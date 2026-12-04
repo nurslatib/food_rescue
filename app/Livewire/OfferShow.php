@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Actions\Reservations\ReserveOffer;
-use App\Enums\OfferStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
 use App\Models\Reservation;
@@ -23,9 +22,9 @@ class OfferShow extends Component
 
     public function mount(Offer $offer): void
     {
-        $this->authorize('view', $offer);
-
         $this->offer = $offer->load('partner');
+
+        $this->authorize('view', $this->offer);
     }
 
     public function reserve(ReserveOffer $reserveOffer): void
@@ -53,9 +52,7 @@ class OfferShow extends Component
      */
     public function isReservable(): bool
     {
-        return $this->offer->status === OfferStatus::Active
-            && $this->offer->quantity_available > 0
-            && $this->offer->pickup_end->isFuture();
+        return $this->offer->isReservable();
     }
 
     public function maxQuantity(): int

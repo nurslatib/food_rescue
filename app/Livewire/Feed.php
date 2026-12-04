@@ -9,6 +9,7 @@ use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -34,10 +35,14 @@ class Feed extends Component
     public string $view = 'list';
 
     // Координаты покупателя. Пока браузер их не дал — центр Бишкека.
+    // #[Locked]: с клиента их напрямую не поменять, только через setLocation() с проверкой.
+    #[Locked]
     public float $lat;
 
+    #[Locked]
     public float $lng;
 
+    #[Locked]
     public bool $located = false;
 
     public function mount(): void
@@ -48,17 +53,19 @@ class Feed extends Component
 
     /**
      * Вызывается из браузера, когда пользователь разрешил геолокацию.
+     * Значения приходят от клиента, поэтому проверяем их. Если точка вне
+     * Бишкека (с запасом), расстояние до заведений бессмысленно — считаем от центра.
      */
     public function setLocation(float $lat, float $lng): void
     {
-        // Значения приходят из браузера, поэтому проверяем, что это вообще координаты.
-        if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
-            return;
-        }
+        $bounds = config('foodrescue.map.bounds');
 
-        $this->lat = $lat;
-        $this->lng = $lng;
-        $this->located = true;
+        $inCity = $lat >= $bounds['south'] && $lat <= $bounds['north']
+            && $lng >= $bounds['west'] && $lng <= $bounds['east'];
+
+        $this->lat = $inCity ? $lat : config('foodrescue.map.default_lat');
+        $this->lng = $inCity ? $lng : config('foodrescue.map.default_lng');
+        $this->located = $inCity;
     }
 
     /**

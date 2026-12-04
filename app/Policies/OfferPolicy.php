@@ -21,13 +21,15 @@ class OfferPolicy
     }
 
     /**
-     * Бронирует только покупатель. Сотрудник заведения и админ — нет:
-     * иначе заведение могло бы выкупать своё само.
+     * Бронирует покупатель. Сотрудник заведения тоже может бронировать как
+     * покупатель (он им и был до заявки), но не оферы своего заведения:
+     * иначе заведение могло бы выкупать своё само. Админ не бронирует.
      * Можно ли забронировать этот офер прямо сейчас, решает ReserveOffer.
      */
     public function reserve(User $user, Offer $offer): bool
     {
-        return $user->hasRole(UserRole::Buyer);
+        return $user->hasRole(UserRole::Buyer)
+            || ($user->hasRole(UserRole::Partner) && $user->partner_id !== $offer->partner_id);
     }
 
     /**

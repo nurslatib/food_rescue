@@ -176,15 +176,39 @@ test('гостя кнопка брони отправляет на вход', fu
         ->and(Reservation::count())->toBe(0);
 });
 
-test('партнёр и админ бронировать не могут', function (string $state) {
-    $this->actingAs(User::factory()->{$state}()->create());
+test('админ бронировать не может', function () {
+    $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test(OfferShow::class, ['offer' => $this->offer])
         ->call('reserve')
         ->assertForbidden();
 
     expect(Reservation::count())->toBe(0);
-})->with(['partner', 'admin']);
+});
+
+test('сотрудник заведения бронирует чужой офер как покупатель', function () {
+    $staff = User::factory()->partner()->create();
+    $this->actingAs($staff);
+
+    Livewire::test(OfferShow::class, ['offer' => $this->offer])
+        ->call('reserve')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('reservations.index'));
+
+    expect($staff->reservations()->sole()->offer_id)->toBe($this->offer->id);
+});
+
+test('сотрудник заведения не может забронировать офер своего заведения', function () {
+    $this->actingAs(User::factory()->partner($this->offer->partner)->create());
+
+    Livewire::test(OfferShow::class, ['offer' => $this->offer])
+        ->assertSee('Это предложение вашего заведения.')
+        ->assertDontSee('reserve-button')
+        ->call('reserve')
+        ->assertForbidden();
+
+    expect(Reservation::count())->toBe(0);
+});
 
 test('после лимита попыток бронирование блокируется', function () {
     $this->actingAs($this->buyer);

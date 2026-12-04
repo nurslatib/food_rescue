@@ -78,12 +78,16 @@ class Offer extends Model
      */
     public function reservations(): HasMany
     {
-        return $this->hasMany(Reservation::class);
+        // chaperone(): у загруженных броней сразу проставляется обратная связь offer,
+        // и политика viewBuyerPhone не делает отдельный запрос на каждую бронь.
+        return $this->hasMany(Reservation::class)->chaperone();
     }
 
     /**
      * Оферы, которые покупатель может забронировать прямо сейчас:
-     * активные, с остатком, окно не закончилось, заведение одобрено.
+     * активные, с остатком, окно не закончилось, срок годности не истёк,
+     * заведение одобрено. То же правило для одного офера — isReservable() ниже:
+     * меняете одно — меняйте и другое (их согласованность проверяет тест).
      *
      * @param  Builder<Offer>  $query
      */
@@ -93,7 +97,25 @@ class Offer extends Model
         $query->where('offers.status', OfferStatus::Active)
             ->where('offers.quantity_available', '>', 0)
             ->where('offers.pickup_end', '>', now())
+            ->where(fn (Builder $query) => $query
+                ->where('offers.kind', '!=', OfferKind::Item)
+                ->orWhere('offers.best_before', '>=', today()->toDateString()))
             ->whereRelation('partner', 'status', PartnerStatus::Active);
+    }
+
+    /**
+     * Можно ли забронировать этот офер прямо сейчас. Правило то же, что
+     * в скоупе visibleToBuyers(). Окончательно его проверяет ReserveOffer
+     * под блокировкой строки. Нужна загруженная связь partner.
+     */
+    public function isReservable(): bool
+    {
+        return $this->status === OfferStatus::Active
+            && $this->quantity_available > 0
+            && $this->pickup_end->isFuture()
+            // Товар с истёкшим сроком не продаём ни при каких условиях.
+            && ($this->kind !== OfferKind::Item || ! $this->best_before->lessThan(today()))
+            && $this->partner->isActive();
     }
 
     /**

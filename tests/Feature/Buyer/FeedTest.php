@@ -7,6 +7,7 @@ use App\Models\Offer;
 use App\Models\Partner;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -54,12 +55,29 @@ test('без геолокации расстояние считается от �
     expect($component->instance()->offers->first()->id)->toBe($center->id);
 });
 
-test('мусорные координаты из браузера игнорируются', function () {
+test('координаты в Бишкеке принимаются', function () {
     Livewire::test(Feed::class)
-        ->call('setLocation', 999, 74.6)
-        ->assertSet('located', false)
-        ->assertSet('lat', config('foodrescue.map.default_lat'));
+        ->call('setLocation', 42.85, 74.58)
+        ->assertSet('located', true)
+        ->assertSet('lat', 42.85)
+        ->assertSet('lng', 74.58);
 });
+
+test('координаты вне Бишкека и мусор заменяются центром города', function (float $lat, float $lng) {
+    Livewire::test(Feed::class)
+        ->call('setLocation', $lat, $lng)
+        ->assertSet('located', false)
+        ->assertSet('lat', config('foodrescue.map.default_lat'))
+        ->assertSet('lng', config('foodrescue.map.default_lng'));
+})->with([
+    'Алматы' => [43.24, 76.89],
+    'Ош' => [40.51, 72.80],
+    'мусор' => [999, 74.6],
+]);
+
+test('координаты нельзя записать напрямую, минуя проверку', function (string $property) {
+    Livewire::test(Feed::class)->set($property, 999);
+})->with(['lat', 'lng', 'located'])->throws(CannotUpdateLockedPropertyException::class);
 
 test('фильтр по типу заведения и району', function () {
     $bakery = offerAt(42.87, 74.60, ['type' => PartnerType::Bakery, 'district' => District::Leninsky]);
