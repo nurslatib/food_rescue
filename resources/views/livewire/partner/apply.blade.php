@@ -32,6 +32,15 @@
 
         <flux:input wire:model="phone" :label="__('Телефон заведения')" type="tel" required />
 
+        <flux:input
+            wire:model="email"
+            :label="__('Ваш email')"
+            :description="__('Обязателен: по нему вы восстановите пароль от кабинета.')"
+            type="email"
+            autocomplete="email"
+            required
+        />
+
         <flux:textarea wire:model="description" :label="__('Описание')" :placeholder="__('Что обычно остаётся к вечеру')" rows="3" />
 
         <flux:button variant="primary" type="submit" class="w-full" data-test="submit-application">

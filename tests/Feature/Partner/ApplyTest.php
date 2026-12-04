@@ -59,13 +59,46 @@ test('обязательные поля проверяются', function () {
     expect(Partner::count())->toBe(0);
 });
 
+test('email обязателен в заявке и сохраняется в аккаунте сотрудника', function () {
+    $buyer = User::factory()->create(['email' => null]);
+    $this->actingAs($buyer);
+
+    $component = Livewire::test(Apply::class)
+        ->assertSet('email', '')
+        ->set('name', 'Новая пекарня')
+        ->set('type', PartnerType::Bakery->value)
+        ->set('district', District::Leninsky->value)
+        ->set('address', 'ул. Тестовая, 1')
+        ->call('submit')
+        ->assertHasErrors(['email' => 'required']);
+
+    expect(Partner::count())->toBe(0);
+
+    $component->set('email', ' Owner@Example.COM ')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect($buyer->refresh()->email)->toBe('owner@example.com');
+});
+
+test('email в заявке подставляется из аккаунта и не может быть чужим', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
+    $this->actingAs(User::factory()->create(['email' => 'me@example.com']));
+
+    Livewire::test(Apply::class)
+        ->assertSet('email', 'me@example.com')
+        ->set('email', 'taken@example.com')
+        ->call('submit')
+        ->assertHasErrors(['email' => 'unique']);
+});
+
 test('вторую заявку подать нельзя', function () {
     $buyer = User::factory()->create();
     $this->actingAs($buyer)->get(route('partner.apply'))->assertOk();
 
     app(SubmitPartnerApplication::class)->handle($buyer, Partner::factory()->make()->only([
         'name', 'type', 'description', 'address', 'district', 'lat', 'lng', 'phone',
-    ]));
+    ]), 'owner@example.com');
 
     $this->actingAs($buyer->refresh())->get(route('partner.apply'))->assertForbidden();
 });

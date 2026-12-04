@@ -47,7 +47,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Partner,
-            'partner_id' => $partner?->id ?? Partner::factory(),
+            'partner_id' => $partner !== null ? $partner->id : Partner::factory(),
         ]);
     }
 

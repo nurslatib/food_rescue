@@ -41,7 +41,7 @@ test('покупатель после заявки на подключение �
     $buyer = User::factory()->create();
     $reservation = Reservation::factory()->for($buyer)->create();
 
-    app(SubmitPartnerApplication::class)->handle($buyer, Partner::factory()->raw());
+    app(SubmitPartnerApplication::class)->handle($buyer, Partner::factory()->raw(), 'owner@example.com');
 
     $this->actingAs($buyer->fresh())->get(route('reservations.index'))
         ->assertOk()

@@ -95,7 +95,7 @@ class OfferSeeder extends Seeder
         $review->user_id = $aigul->id;
         $review->partner_id = $tandyr->id;
         $review->save();
-        $tandyr->rating_avg = 5;
+        $tandyr->rating_avg = '5.00';
         $tandyr->rating_count = 1;
         $tandyr->save();
 

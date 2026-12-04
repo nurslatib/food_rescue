@@ -32,7 +32,7 @@
             <flux:input
                 name="email"
                 :label="__('Email (необязательно)')"
-                :description="__('Нужен, чтобы восстановить пароль.')"
+                :description="__('Без email забытый пароль восстановить не получится: SMS пока нет.')"
                 :value="old('email')"
                 type="email"
                 autocomplete="email"

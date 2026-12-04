@@ -16,11 +16,14 @@ use Illuminate\Support\Facades\DB;
 class SubmitPartnerApplication
 {
     /**
+     * Email заявителя обязателен: SMS в MVP нет, и без email сотрудник
+     * заведения не восстановит пароль от кабинета.
+     *
      * @param  array{name: string, type: string, description: ?string, address: string, district: string, lat: float, lng: float, phone: string}  $data
      */
-    public function handle(User $user, array $data): Partner
+    public function handle(User $user, array $data, string $email): Partner
     {
-        return DB::transaction(function () use ($user, $data) {
+        return DB::transaction(function () use ($user, $data, $email) {
             $partner = new Partner($data);
             $partner->status = PartnerStatus::Pending;
             $partner->commission_rate_bp = config('foodrescue.commission.default_rate_bp');
@@ -28,6 +31,7 @@ class SubmitPartnerApplication
 
             $user->role = UserRole::Partner;
             $user->partner_id = $partner->id;
+            $user->email = $email;
             $user->save();
 
             return $partner;

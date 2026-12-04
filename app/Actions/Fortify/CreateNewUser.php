@@ -8,8 +8,10 @@ use App\Enums\Locale;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\Phone;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -24,6 +26,8 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        $this->ensureNotThrottled();
+
         $input['phone'] = Phone::normalize($input['phone'] ?? null) ?? ($input['phone'] ?? '');
         $input['email'] = filled($input['email'] ?? null) ? Str::lower($input['email']) : null;
 
@@ -46,5 +50,24 @@ class CreateNewUser implements CreatesNewUsers
         $user->save();
 
         return $user;
+    }
+
+    /**
+     * У маршрута регистрации Fortify нет своего лимитера, а через этот метод
+     * проходит каждая попытка регистрации. Считаем попытки по IP, и неудачные тоже.
+     *
+     * @throws ValidationException
+     */
+    private function ensureNotThrottled(): void
+    {
+        $key = 'register:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, config('foodrescue.register_per_hour'))) {
+            throw ValidationException::withMessages([
+                'phone' => __('Слишком много попыток. Повторите через :seconds с.', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+
+        RateLimiter::hit($key, 3600);
     }
 }

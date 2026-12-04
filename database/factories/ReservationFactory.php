@@ -26,7 +26,7 @@ class ReservationFactory extends Factory
             'user_id' => User::factory(),
             'quantity' => 1,
             // Цена берётся из офера, к которому привязана бронь.
-            'unit_price' => fn (array $attributes) => Offer::find($attributes['offer_id'])->price,
+            'unit_price' => fn (array $attributes) => Offer::findOrFail((int) $attributes['offer_id'])->price,
             'total_price' => fn (array $attributes) => $attributes['unit_price'] * $attributes['quantity'],
             'commission_amount' => null,
             'pickup_code' => fake()->unique()->numerify(str_repeat('#', config('foodrescue.reservation.pickup_code_length'))),

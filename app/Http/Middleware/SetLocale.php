@@ -15,7 +15,8 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->user()?->locale
+        // У гостя user() — null; «??» это выдерживает и берёт язык из сессии.
+        $locale = $request->user()->locale
             ?? Locale::tryFrom((string) $request->session()->get('locale'));
 
         if ($locale !== null) {

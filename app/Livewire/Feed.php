@@ -17,6 +17,8 @@ use Livewire\Component;
 /**
  * Лента оферов для покупателей и гостей, отсортированная по расстоянию.
  * Фильтры живут в URL, чтобы ссылкой с фильтрами можно было поделиться.
+ *
+ * @property-read Collection<int, Offer> $offers вычисляемое свойство, см. offers()
  */
 #[Title('Предложения')]
 #[Layout('layouts::public')]
@@ -89,7 +91,7 @@ class Feed extends Component
     /**
      * Точки для карты. Текст подписей экранирует JS (textContent), здесь только данные.
      *
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public function mapPoints(): array
     {

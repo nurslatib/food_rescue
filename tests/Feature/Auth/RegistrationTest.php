@@ -64,3 +64,27 @@ test('нераспознанный номер отклоняется', function 
 
     $this->assertGuest();
 });
+
+test('регистрации с одного IP ограничены', function () {
+    $limit = config('foodrescue.register_per_hour');
+
+    // Неудачные попытки (без пароля) тоже считаются.
+    for ($i = 0; $i < $limit; $i++) {
+        $this->post(route('register.store'), ['name' => 'Бот', 'phone' => '0555'.str_pad((string) $i, 6, '0', STR_PAD_LEFT)]);
+    }
+
+    $this->post(route('register.store'), [
+        'name' => 'Айгуль',
+        'phone' => '0555123456',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors('phone');
+
+    expect(session('errors')->first('phone'))->toStartWith('Слишком много попыток');
+
+    expect(User::count())->toBe(0);
+});
+
+test('на форме регистрации предупреждаем, что без email пароль не восстановить', function () {
+    $this->get(route('register'))->assertSee('Без email забытый пароль восстановить не получится');
+});
