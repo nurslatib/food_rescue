@@ -30,7 +30,8 @@ MVP — только самовывоз и оплата на месте: зав�
 - Простота и читаемость важнее «архитектурной красоты». Я учусь, поэтому код должен быть понятен студенту.
 - Контроллеры и Livewire-компоненты тонкие. Бизнес-операции живут в `app/Actions`: одна операция — один класс с методом `handle()`. Примеры: `PublishOffer`, `ReserveOffer`, `CancelReservation`, `ConfirmPickup`, `MarkNoShows`.
 - Без Repository-паттерна, DDD, интерфейсов «на будущее» и абстрактных фабрик.
-- Валидация — Form Request или rules в Livewire. Права доступа — Policies.
+- Валидация: формат полей (обязательность, тип, длина, формат телефона и денег) проверяет форма — Form Request или rules в Livewire. Бизнес-правила (скидка, окно выдачи, срок годности, лимиты броней) проверяет Action и бросает `ValidationException`: так правило действует при любом вызове, а не только из формы. Права доступа — Policies.
+- Транзакции, которые блокируют строки (`lockForUpdate`), берут блокировки в одном порядке: **user → offer → reservation**. Строку, стоящую раньше по порядку, не блокируем после более поздней. Такие транзакции запускаем с повтором (`DB::transaction($callback, attempts: 3)`): если PostgreSQL всё же оборвёт одну из них при взаимной блокировке, она выполнится заново.
 - Статусы и роли — PHP enum'ы в `app/Enums`.
 - Деньги храним целыми числами в тыйынах (1 сом = 100 тыйын), float не используем. Для вывода в сомах — один хелпер форматирования.
 - Таймзона `Asia/Bishkek`, в БД — `timestamptz`.
@@ -39,25 +40,25 @@ MVP — только самовывоз и оплата на месте: зав�
 
 ## Роли
 - `buyer` — покупатель.
-- `partner` — сотрудник или владелец заведения (`users.partner_id`; у заведения может быть несколько сотрудников).
+- `partner` — сотрудник или владелец заведения (`users.partner_id`; у заведения может быть несколько сотрудников). Может бронировать как покупатель, но не оферы своего заведения.
 - `admin`.
 
 ## Модель данных
 Это минимум. Поля можно уточнять, но изменения сначала согласуй со мной.
 
-**users**: id, name, phone (unique, формат +996XXXXXXXXX), email (nullable), password, role, partner_id (nullable), locale (ru|ky), no_show_count, blocked_until (nullable), timestamps.
+**users**: id, name, phone (unique, формат +996XXXXXXXXX), email (nullable; у сотрудника заведения обязателен — его спрашивает заявка на подключение), password, role, partner_id (nullable; CHECK: у роли partner не null), locale (ru|ky), no_show_count, blocked_until (nullable), timestamps.
 
-**partners** (заведения): id, name, type (bakery|coffee|confectionery|cafe|restaurant|grocery), description, address, district (leninsky|oktyabrsky|pervomaysky|sverdlovsky), lat, lng, phone, status (pending|active|suspended), commission_rate_bp (int, базисные пункты, по умолчанию 1200 = 12%), rating_avg, rating_count, timestamps.
+**partners** (заведения): id, name, type (bakery|coffee|confectionery|cafe|restaurant|grocery), description, address, district (leninsky|oktyabrsky|pervomaysky|sverdlovsky), lat, lng, phone, status (pending|active|suspended), commission_rate_bp (int, базисные пункты; DEFAULT в БД нет — при создании заведения код ставит значение из конфига, сейчас 1200 = 12%), rating_avg, rating_count, timestamps.
 
-**offers**: id, partner_id, kind (surprise_box|item), title, description, original_price, price, quantity_total, quantity_available, pickup_start, pickup_end, best_before (nullable, только для item), status (active|sold_out|expired|cancelled), timestamps.
+**offers**: id, partner_id, kind (surprise_box|item), title, description, original_price, price, quantity_total, quantity_available, pickup_start, pickup_end, best_before (nullable, только для item), status (active|sold_out|expired|cancelled), cancelled_at (nullable, когда заведение сняло офер с продажи), timestamps. CHECK: `price > 0`, `price < original_price`, `quantity_total > 0`, `quantity_available BETWEEN 0 AND quantity_total`.
 
-**reservations**: id, offer_id, user_id, quantity, unit_price, total_price, commission_amount (nullable, заполняется при выдаче), pickup_code (6 цифр), status (reserved|picked_up|cancelled|no_show), reserved_at, picked_up_at, cancelled_at, timestamps.
+**reservations**: id, offer_id, user_id, quantity, unit_price, total_price, commission_amount (nullable, заполняется при выдаче), pickup_code (6 цифр), status (reserved|picked_up|cancelled|no_show), reserved_at, picked_up_at, cancelled_at, no_show_at (nullable, когда планировщик отметил неявку), timestamps. CHECK: `quantity > 0`.
 
 **reviews**: id, reservation_id (unique), user_id, partner_id, rating (1–5), comment (nullable), timestamps.
 
 Индексы: offers(status, pickup_end), offers(partner_id), reservations(offer_id, status), reservations(user_id, status). Пара (offer_id, pickup_code) уникальна.
 
-Статусы храним вместе с временными метками (reserved_at, picked_up_at, cancelled_at). Потом на этих данных я построю SQL-витрину и дашборд, поэтому метки не терять и не перезаписывать.
+Статусы храним вместе с временными метками (reserved_at, picked_up_at, cancelled_at, no_show_at; у офера — cancelled_at). Потом на этих данных я построю SQL-витрину и дашборд, поэтому метки не терять и не перезаписывать.
 
 ## Бизнес-правила
 Все числа ниже лежат в `config/foodrescue.php`, в коде их не хардкодить.
@@ -102,7 +103,7 @@ MVP — только самовывоз и оплата на месте: зав�
 
 ## Безопасность
 - Policies на все действия с offer, reservation и partner.
-- Rate limiting на вход, бронирование и ввод кода выдачи.
+- Rate limiting на вход, регистрацию, бронирование и ввод кода выдачи. Действия Livewire приходят на общий адрес `/livewire/update` и мимо middleware маршрута, поэтому в компонентах лимит считаем через `RateLimiter` (трейт `App\Livewire\Concerns\RateLimitsActions`), а не middleware `throttle`.
 - Никакого SQL с конкатенацией строк. Расстояние считаем параметризованным `selectRaw` по формуле гаверсинуса.
 - `.env` не коммитим, секреты храним только в `.env`.
 
@@ -132,6 +133,6 @@ MVP — только самовывоз и оплата на месте: зав�
 1. **Каркас**: Laravel 13 + Livewire starter kit, Sail + PostgreSQL, локали ru/ky, таймзона, enum'ы, миграции, модели, фабрики, сиды, роли и middleware, `config/foodrescue.php`, README с инструкцией запуска.
 2. **Партнёр**: заявка на подключение, кабинет «Сегодня», создание и отмена офера, «Повторить вчерашний», выдача по коду.
 3. **Покупатель**: лента с расстоянием и фильтрами, карта (Leaflet), карточка офера, бронирование, «Мои брони», отмена.
-4. **Доверие и планировщик**: expired, no-show, блокировки, отзывы и рейтинг.
-5. **Админ**: модерация, отчёт по комиссии и CSV, страница метрик.
+4. **Доверие и планировщик**: expired, no-show, блокировки, отзывы и рейтинг. В `MarkNoShows` перевод брони в `no_show` и обновление пользователя (`no_show_count`, `blocked_until`) идут в разных транзакциях: бронь — отдельно, пользователь — отдельно, чтобы не держать блокировки двух таблиц сразу и не нарушать порядок user → offer → reservation.
+5. **Админ**: модерация, отчёт по комиссии и CSV, страница метрик, ручной сброс пароля пользователю (SMS нет, а email у покупателя необязателен).
 6. **Позже, без моей команды не начинать**: онлайн-оплата через ELQR-агрегатор, Telegram-уведомления партнёрам о бронях, PWA.
