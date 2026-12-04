@@ -1,9 +1,13 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\Offer;
+use App\Models\Partner;
 use App\Models\Reservation;
 use App\Models\Review;
+use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 test('база не даёт сохранить отрицательный остаток', function () {
     $offer = Offer::factory()->create();
@@ -56,4 +60,26 @@ test('на одну бронь можно оставить только один
 
     expect(fn () => Review::factory()->create(['reservation_id' => $review->reservation_id]))
         ->toThrow(QueryException::class);
+});
+
+test('у пользователя с ролью partner обязательно есть заведение', function () {
+    expect(fn () => User::factory()->create(['role' => UserRole::Partner, 'partner_id' => null]))
+        ->toThrow(QueryException::class);
+});
+
+test('цена со скидкой больше нуля', function (int $price) {
+    expect(fn () => Offer::factory()->create(['original_price' => 10000, 'price' => $price]))
+        ->toThrow(QueryException::class);
+})->with([0, -100]);
+
+test('в офере хотя бы одна штука', function () {
+    expect(fn () => Offer::factory()->create(['quantity_total' => 0, 'quantity_available' => 0]))
+        ->toThrow(QueryException::class);
+});
+
+test('у ставки комиссии нет значения по умолчанию в базе: её задаёт код', function () {
+    $attributes = Partner::factory()->raw();
+    unset($attributes['commission_rate_bp']);
+
+    expect(fn () => DB::table('partners')->insert($attributes))->toThrow(QueryException::class);
 });
