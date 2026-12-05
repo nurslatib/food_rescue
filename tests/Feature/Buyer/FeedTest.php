@@ -59,6 +59,8 @@ test('координаты в Бишкеке принимаются', function (
     Livewire::test(Feed::class)
         ->call('setLocation', 42.85, 74.58)
         ->assertSet('located', true)
+        ->assertSet('outsideCity', false)
+        ->assertSee('Сортировка по расстоянию от вас.')
         ->assertSet('lat', 42.85)
         ->assertSet('lng', 74.58);
 });
@@ -67,8 +69,10 @@ test('координаты вне Бишкека и мусор заменяют�
     Livewire::test(Feed::class)
         ->call('setLocation', $lat, $lng)
         ->assertSet('located', false)
+        ->assertSet('outsideCity', true)
         ->assertSet('lat', config('foodrescue.map.default_lat'))
-        ->assertSet('lng', config('foodrescue.map.default_lng'));
+        ->assertSet('lng', config('foodrescue.map.default_lng'))
+        ->assertSee('Вы вне Бишкека, показываем от центра города.');
 })->with([
     'Алматы' => [43.24, 76.89],
     'Ош' => [40.51, 72.80],
@@ -77,7 +81,7 @@ test('координаты вне Бишкека и мусор заменяют�
 
 test('координаты нельзя записать напрямую, минуя проверку', function (string $property) {
     Livewire::test(Feed::class)->set($property, 999);
-})->with(['lat', 'lng', 'located'])->throws(CannotUpdateLockedPropertyException::class);
+})->with(['lat', 'lng', 'located', 'outsideCity'])->throws(CannotUpdateLockedPropertyException::class);
 
 test('фильтр по типу заведения и району', function () {
     $bakery = offerAt(42.87, 74.60, ['type' => PartnerType::Bakery, 'district' => District::Leninsky]);

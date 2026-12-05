@@ -47,6 +47,10 @@ class Feed extends Component
     #[Locked]
     public bool $located = false;
 
+    // Геолокацию дали, но точка вне Бишкека: сортируем от центра и говорим об этом.
+    #[Locked]
+    public bool $outsideCity = false;
+
     public function mount(): void
     {
         $this->lat = config('foodrescue.map.default_lat');
@@ -68,6 +72,7 @@ class Feed extends Component
         $this->lat = $inCity ? $lat : config('foodrescue.map.default_lat');
         $this->lng = $inCity ? $lng : config('foodrescue.map.default_lng');
         $this->located = $inCity;
+        $this->outsideCity = ! $inCity;
     }
 
     /**
