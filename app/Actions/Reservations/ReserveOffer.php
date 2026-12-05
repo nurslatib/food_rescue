@@ -29,6 +29,8 @@ class ReserveOffer
             ]);
         }
 
+        // attempts: 3 — при взаимной блокировке PostgreSQL обрывает одну из транзакций;
+        // она выполнится заново с чистого состояния: модели внутри загружаются из базы.
         return DB::transaction(function () use ($user, $offer, $quantity) {
             // Сначала блокируем строку покупателя: две одновременные брони
             // на разные оферы не должны вместе обойти лимит активных броней.
@@ -62,7 +64,7 @@ class ReserveOffer
             $offer->save();
 
             return $reservation;
-        });
+        }, attempts: 3);
     }
 
     private function ensureBuyerCanReserve(User $user, Offer $offer): void

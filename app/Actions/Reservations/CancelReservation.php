@@ -20,6 +20,8 @@ class CancelReservation
      */
     public function handle(Reservation $reservation): Reservation
     {
+        // attempts: 3 — при взаимной блокировке PostgreSQL обрывает одну из транзакций;
+        // она выполнится заново с чистого состояния: модели внутри загружаются из базы.
         return DB::transaction(function () use ($reservation) {
             // Блокируем офер, как и при бронировании: остаток меняется только под блокировкой.
             $offer = Offer::lockForUpdate()->findOrFail($reservation->offer_id);
@@ -47,6 +49,6 @@ class CancelReservation
             $offer->save();
 
             return $reservation;
-        });
+        }, attempts: 3);
     }
 }

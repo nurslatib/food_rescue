@@ -19,6 +19,8 @@ class ConfirmPickup
      */
     public function handle(Reservation $reservation, string $code): Reservation
     {
+        // attempts: 3 — при взаимной блокировке PostgreSQL обрывает одну из транзакций;
+        // она выполнится заново с чистого состояния: модели внутри загружаются из базы.
         return DB::transaction(function () use ($reservation, $code) {
             // Блокируем строку: два сотрудника не должны выдать одну бронь дважды.
             $reservation = Reservation::with('offer.partner')
@@ -47,7 +49,7 @@ class ConfirmPickup
             $reservation->save();
 
             return $reservation;
-        });
+        }, attempts: 3);
     }
 
     /**
