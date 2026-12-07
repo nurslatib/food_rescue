@@ -150,3 +150,10 @@ test('открытый спор не может быть разобранным'
         'dispute_resolved_at' => now(), 'dispute_resolved_by' => User::factory()->admin()->create()->id,
     ]))->toThrow(QueryException::class);
 });
+
+test('заблокированный пользователь всегда с меткой блокировки', function () {
+    $user = User::factory()->create();
+
+    expect(fn () => DB::table('users')->where('id', $user->id)->update(['blocked_until' => now()->addDay()]))
+        ->toThrow(QueryException::class);
+});

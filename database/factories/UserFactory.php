@@ -64,6 +64,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'blocked_until' => now()->addDays(config('foodrescue.no_show.block_days')),
+            'blocked_at' => now(),
         ]);
     }
 

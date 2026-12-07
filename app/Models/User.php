@@ -25,11 +25,13 @@ use Illuminate\Support\Str;
  * @property int|null $partner_id
  * @property Locale $locale
  * @property CarbonImmutable|null $blocked_until
+ * @property CarbonImmutable|null $blocked_at
+ * @property int|null $blocked_by
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-// role, partner_id и blocked_until не входят в Fillable: их нельзя подставить
+// role, partner_id и поля блокировки не входят в Fillable: их нельзя подставить
 // из формы. Их выставляют только Actions, сиды и фабрики.
 #[Fillable(['name', 'phone', 'email', 'password', 'locale'])]
 #[Hidden(['password', 'remember_token'])]
@@ -48,6 +50,7 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'locale' => Locale::class,
             'blocked_until' => 'datetime',
+            'blocked_at' => 'datetime',
         ];
     }
 

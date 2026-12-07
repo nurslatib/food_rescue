@@ -119,6 +119,7 @@ test('заблокированный покупатель бронировать
 
 test('блокировка в прошлом не мешает', function () {
     $this->buyer->blocked_until = now()->subMinute();
+    $this->buyer->blocked_at = now()->subDays(14);
     $this->buyer->save();
 
     expect(reserve($this->buyer, $this->offer)->exists)->toBeTrue();

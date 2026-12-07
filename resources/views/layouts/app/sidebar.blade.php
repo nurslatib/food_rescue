@@ -43,6 +43,9 @@
                         <flux:sidebar.item icon="scale" :href="route('admin.disputes')" :current="request()->routeIs('admin.disputes')" wire:navigate>
                             {{ __('Споры') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="users" :href="route('admin.users')" :current="request()->routeIs('admin.users')" wire:navigate>
+                            {{ __('Пользователи') }}
+                        </flux:sidebar.item>
                         @break
                 @endswitch
 
