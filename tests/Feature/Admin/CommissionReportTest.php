@@ -19,7 +19,7 @@ beforeEach(function () {
         ['month' => '2026-11-01', 'partner_id' => $this->bakery->id, 'pickups' => 3, 'gmv' => 123450, 'commission' => 14814],
         [
             'month' => '2026-12-01', 'partner_id' => $this->bakery->id, 'pickups' => 5, 'gmv' => 250000, 'commission' => 30000,
-            'pickups_via_dispute' => 1, 'commission_via_dispute' => 3600,
+            'pickups_via_dispute' => 1, 'commission_via_dispute' => 3600, 'gmv_via_dispute' => 30000,
         ],
         ['month' => '2026-12-01', 'partner_id' => $this->cafe->id, 'pickups' => 2, 'gmv' => 40000, 'commission' => 4000],
     ]);
@@ -55,8 +55,8 @@ test('CSV: BOM, разделитель «;», суммы «1234,50», защит
         // fputcsv берёт в кавычки поля с пробелами и кавычками — это обычный CSV.
         ->and($lines[0])->toStartWith('Месяц;"ID заведения";Заведение;')
         // Строки по названию: «=HYPERLINK…» раньше «Пекарни». Кавычки внутри — удвоены.
-        ->and($lines[1])->toBe("2026-12;{$this->cafe->id};\"'=HYPERLINK(\"\"http://evil\"\")\";10;2;400,00;40,00;0;0,00")
-        ->and($lines[2])->toBe("2026-12;{$this->bakery->id};\"Пекарня у дома\";12;5;2500,00;300,00;1;36,00");
+        ->and($lines[1])->toBe("2026-12;{$this->cafe->id};\"'=HYPERLINK(\"\"http://evil\"\")\";10;2;400,00;40,00;0;0,00;0,00")
+        ->and($lines[2])->toBe("2026-12;{$this->bakery->id};\"Пекарня у дома\";12;5;2500,00;300,00;1;300,00;36,00");
 });
 
 test('апостроф ставится перед = + - @ и не ставится перед обычным текстом', function (string $value, string $expected) {
@@ -90,9 +90,9 @@ test('заведение видит свой отчёт, выдачи по сп�
 
     Livewire::actingAs($staff)->test(MonthlyReport::class)
         ->assertSet('month', '2026-12')
-        // По коду: 5 − 1 = 4 выдачи, комиссия 300 − 36 = 264 сом.
-        ->assertSeeInOrder(['Выдано по коду', '4', "264\u{00A0}сом"])
-        ->assertSeeInOrder(['Подтверждено администратором по спору', '1', "36\u{00A0}сом"])
+        // По коду: 5 − 1 = 4 выдачи на 2 500 − 300 = 2 200 сом, комиссия 300 − 36 = 264 сом.
+        ->assertSeeInOrder(['Выдано по коду', '4', "2\u{00A0}200\u{00A0}сом", "264\u{00A0}сом"])
+        ->assertSeeInOrder(['Подтверждено администратором по спору', '1', "300\u{00A0}сом", "36\u{00A0}сом"])
         ->assertSeeInOrder(['Итого', '5', "2\u{00A0}500\u{00A0}сом", "300\u{00A0}сом"])
         // Чужое заведение (4 000 тыйын комиссии) сюда не попадает.
         ->assertDontSee("40\u{00A0}сом");

@@ -71,9 +71,7 @@ class ReserveOffer
     {
         if ($user->isBlocked()) {
             throw ValidationException::withMessages([
-                'reservation' => __('Бронирование недоступно до :date: слишком много неполученных заказов.', [
-                    'date' => $user->blocked_until->translatedFormat('j F, H:i'),
-                ]),
+                'reservation' => $user->blockedNotice(),
             ]);
         }
 

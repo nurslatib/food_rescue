@@ -44,7 +44,7 @@ class MonthlyReport extends Component
     /**
      * Строка представления за месяц или нули, если выдач не было.
      *
-     * @return array{pickups: int, gmv: int, commission: int, pickups_via_dispute: int, commission_via_dispute: int}
+     * @return array{pickups: int, gmv: int, commission: int, pickups_via_dispute: int, commission_via_dispute: int, gmv_via_dispute: int}
      */
     #[Computed]
     public function totals(): array
@@ -60,6 +60,7 @@ class MonthlyReport extends Component
             'commission' => (int) ($row->commission ?? 0),
             'pickups_via_dispute' => (int) ($row->pickups_via_dispute ?? 0),
             'commission_via_dispute' => (int) ($row->commission_via_dispute ?? 0),
+            'gmv_via_dispute' => (int) ($row->gmv_via_dispute ?? 0),
         ];
     }
 }

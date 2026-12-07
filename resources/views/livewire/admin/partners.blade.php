@@ -29,6 +29,9 @@
                 <dl class="grid gap-1 text-sm sm:grid-cols-2">
                     <div><dt class="inline text-zinc-500">{{ __('Телефон заведения') }}:</dt> <dd class="inline">{{ \App\Support\Phone::format($partner->phone) }}</dd></div>
                     <div><dt class="inline text-zinc-500">{{ __('Заявка подана') }}:</dt> <dd class="inline">{{ $partner->created_at->translatedFormat('j F Y, H:i') }}</dd></div>
+                    @if ($partner->rejected_at)
+                        <div><dt class="inline text-zinc-500">{{ __('Отклонено') }}:</dt> <dd class="inline">{{ $partner->rejected_at->translatedFormat('j F Y, H:i') }}</dd></div>
+                    @endif
                     @if ($partner->approved_at)
                         <div><dt class="inline text-zinc-500">{{ __('Одобрено') }}:</dt> <dd class="inline">{{ $partner->approved_at->translatedFormat('j F Y, H:i') }}</dd></div>
                     @endif
@@ -51,6 +54,10 @@
                         @case(\App\Enums\PartnerStatus::Pending)
                             <flux:button size="sm" variant="primary" wire:click="approve({{ $partner->id }})">{{ __('Одобрить') }}</flux:button>
                             <flux:button size="sm" variant="danger" wire:click="reject({{ $partner->id }})" wire:confirm="{{ __('Отклонить заявку «:name»?', ['name' => $partner->name]) }}">{{ __('Отклонить') }}</flux:button>
+                            @break
+
+                        @case(\App\Enums\PartnerStatus::Rejected)
+                            <flux:button size="sm" wire:click="approve({{ $partner->id }})" wire:confirm="{{ __('Одобрить ранее отклонённую заявку «:name»?', ['name' => $partner->name]) }}">{{ __('Одобрить') }}</flux:button>
                             @break
 
                         @case(\App\Enums\PartnerStatus::Active)

@@ -74,7 +74,7 @@ test('после разбора «не получено» второй спор 
     expect($this->reservation->fresh()->canDispute())->toBeFalse();
 });
 
-test('«заведение не выдало»: cancelled по вине заведения с причиной not_given, остаток не возвращается', function () {
+test('«заведение не выдало»: cancelled по вине заведения с причиной not_given, cancelled_at = конец окна', function () {
     app(ResolveDispute::class)->handle($this->reservation, DisputeOutcome::NotGiven, $this->admin);
 
     $reservation = $this->reservation->fresh();
@@ -82,7 +82,9 @@ test('«заведение не выдало»: cancelled по вине заве
     expect($reservation->status)->toBe(ReservationStatus::Cancelled)
         ->and($reservation->cancelled_by)->toBe(CancelledBy::Partner)
         ->and($reservation->cancel_reason_code)->toBe(CancelReasonCode::NotGiven)
-        ->and($reservation->cancelled_at->equalTo(now()))->toBeTrue()
+        // Время события, а не решения: решение — в dispute_resolved_at.
+        ->and($reservation->cancelled_at->equalTo($this->offer->pickup_end))->toBeTrue()
+        ->and($reservation->dispute_resolved_at->equalTo(now()))->toBeTrue()
         ->and($reservation->commission_amount)->toBeNull()
         ->and($this->offer->fresh()->quantity_available)->toBe(0);
 });

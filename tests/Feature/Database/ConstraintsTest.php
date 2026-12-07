@@ -157,3 +157,10 @@ test('заблокированный пользователь всегда с м
     expect(fn () => DB::table('users')->where('id', $user->id)->update(['blocked_until' => now()->addDay()]))
         ->toThrow(QueryException::class);
 });
+
+test('отклонённое заведение всегда с меткой отказа', function () {
+    $partner = Partner::factory()->pending()->create();
+
+    expect(fn () => DB::table('partners')->where('id', $partner->id)->update(['status' => 'rejected']))
+        ->toThrow(QueryException::class);
+});

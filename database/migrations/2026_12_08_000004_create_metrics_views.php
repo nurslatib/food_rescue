@@ -24,8 +24,9 @@ use Illuminate\Support\Facades\DB;
  * - пороги из config/foodrescue.php (3 дня публикаций, 2 выдачи, окна 7 и 30
  *   дней) в SQL не вшиваются: их применяет страница при чтении.
  *
- * OR REPLACE — потому что migrate:fresh удаляет таблицы, но не представления,
- * а заготовки ни от каких таблиц не зависят и после него остаются в базе.
+ * Перед созданием — DROP VIEW IF EXISTS: migrate:fresh удаляет таблицы, но не
+ * представления, а заготовки ни от каких таблиц не зависят и после него остаются
+ * в базе — возможно, уже с колонками из следующих миграций.
  *
  * Ожидаемые числа на тестовом наборе данных — tests/Feature/Metrics/MetricsViewsSpecTest.php.
  */
@@ -53,8 +54,9 @@ return new class extends Migration
          * not_given                        cancel_reason_code = 'not_given' (исход спора)
          * gmv / commission                 сумма total_price / commission_amount выданных броней
          */
+        DB::statement('DROP VIEW IF EXISTS metrics_partner_daily');
         DB::statement(<<<'SQL'
-            CREATE OR REPLACE VIEW metrics_partner_daily AS
+            CREATE VIEW metrics_partner_daily AS
             SELECT
                 NULL::date   AS day,
                 NULL::bigint AS partner_id,
@@ -81,8 +83,9 @@ return new class extends Migration
          * Активное заведение — не меньше metrics.active_partner_days таких дней
          * за metrics.active_partner_period_days дней до конца периода.
          */
+        DB::statement('DROP VIEW IF EXISTS metrics_partner_publish_days');
         DB::statement(<<<'SQL'
-            CREATE OR REPLACE VIEW metrics_partner_publish_days AS
+            CREATE VIEW metrics_partner_publish_days AS
             SELECT
                 NULL::bigint AS partner_id,
                 NULL::date   AS day,
@@ -96,8 +99,9 @@ return new class extends Migration
          * Повторный покупатель — не меньше metrics.repeat_buyer_pickups выдач
          * за metrics.repeat_buyer_period_days дней до конца периода.
          */
+        DB::statement('DROP VIEW IF EXISTS metrics_buyer_daily_pickups');
         DB::statement(<<<'SQL'
-            CREATE OR REPLACE VIEW metrics_buyer_daily_pickups AS
+            CREATE VIEW metrics_buyer_daily_pickups AS
             SELECT
                 NULL::bigint AS user_id,
                 NULL::date   AS day,
@@ -115,9 +119,12 @@ return new class extends Migration
          * pickups / gmv / commission       выдачи, сумма total_price, сумма commission_amount
          * pickups_via_dispute              из них подтверждённые по спору (dispute_resolved_at IS NOT NULL)
          * commission_via_dispute           комиссия по ним
+         * gmv_via_dispute                  сумма total_price по ним (добавлена миграцией
+         *                                  add_gmv_via_dispute_to_commission_monthly)
          */
+        DB::statement('DROP VIEW IF EXISTS commission_monthly');
         DB::statement(<<<'SQL'
-            CREATE OR REPLACE VIEW commission_monthly AS
+            CREATE VIEW commission_monthly AS
             SELECT
                 NULL::date   AS month,
                 NULL::bigint AS partner_id,

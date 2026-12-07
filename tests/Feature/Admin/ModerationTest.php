@@ -56,10 +56,29 @@ test('отклонённая заявка не видна покупателям
     Livewire::actingAs($this->admin)->test(Partners::class)->call('reject', $partner->id);
 
     expect($partner->refresh()->status)->toBe(PartnerStatus::Rejected)
+        ->and($partner->rejected_at->equalTo(now()))->toBeTrue()
         ->and($partner->approved_at)->toBeNull()
         ->and($staff->can('create', Offer::class))->toBeFalse();
 
     $this->actingAs($staff)->get(route('partner.today'))->assertSee('Заявка отклонена');
+});
+
+test('отклонённую заявку можно одобрить, метка отказа остаётся', function () {
+    $partner = Partner::factory()->rejected()->create();
+    $rejectedAt = $partner->rejected_at;
+    $staff = User::factory()->partner($partner)->create();
+
+    Livewire::actingAs($this->admin)->test(Partners::class)
+        ->set('status', 'rejected')
+        ->call('approve', $partner->id)
+        ->assertHasNoErrors();
+
+    $partner->refresh();
+
+    expect($partner->status)->toBe(PartnerStatus::Active)
+        ->and($partner->approved_at->equalTo(now()))->toBeTrue()
+        ->and($partner->rejected_at->equalTo($rejectedAt))->toBeTrue()
+        ->and($staff->can('create', Offer::class))->toBeTrue();
 });
 
 test('приостановка скрывает оферы, брони остаются в силе, возобновление возвращает', function () {
@@ -95,7 +114,6 @@ test('переход из неподходящего статуса запрещ
 
     expect($partner->refresh()->status)->toBe($status);
 })->with([
-    'одобрить отклонённую' => [ApprovePartner::class, 'rejected'],
     'одобрить приостановленное' => [ApprovePartner::class, 'suspended'],
     'отклонить одобренное' => [RejectPartner::class, 'active'],
     // Приостановить можно только одобренное: заявку одобряют или отклоняют.

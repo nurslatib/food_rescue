@@ -42,7 +42,9 @@ test('доли считаются из сумм за период, а не ка�
         ->assertSeeInOrder(['Sell-through', "1,0\u{00A0}%"])
         ->assertSeeInOrder(['Pickup rate', "100,0\u{00A0}%"])
         ->assertSeeInOrder(['GMV', "100\u{00A0}сом"])
-        ->assertSeeInOrder(['Комиссия', "12\u{00A0}сом"]);
+        ->assertSeeInOrder(['Комиссия (по дню офера)', "12\u{00A0}сом"])
+        ->assertSee('Для расчётов с заведениями используйте отчёт «Комиссия»')
+        ->assertSeeHtml('href="'.route('admin.commission').'"');
 });
 
 test('период включает обе границы', function () {

@@ -33,7 +33,7 @@ class CommissionCsvController extends Controller
             fputcsv($out, [
                 __('Месяц'), __('ID заведения'), __('Заведение'), __('Ставка, %'),
                 __('Выдач'), __('Сумма выдач, сом'), __('Комиссия, сом'),
-                __('Выдач по спорам'), __('Комиссия по спорам, сом'),
+                __('Выдач по спорам'), __('Сумма выдач по спорам, сом'), __('Комиссия по спорам, сом'),
             ], ';', escape: '');
 
             foreach ($rows as $row) {
@@ -46,6 +46,7 @@ class CommissionCsvController extends Controller
                     Money::forCsv((int) $row->gmv),
                     Money::forCsv((int) $row->commission),
                     $row->pickups_via_dispute,
+                    Money::forCsv((int) $row->gmv_via_dispute),
                     Money::forCsv((int) $row->commission_via_dispute),
                 ], ';', escape: '');
             }

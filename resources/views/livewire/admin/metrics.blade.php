@@ -21,7 +21,7 @@
             ['sell-through', __('Sell-through'), \App\Support\Percent::of($t['units_reserved'], $t['units_published'])],
             ['pickup-rate', __('Pickup rate'), \App\Support\Percent::of($t['picked_up'], $t['reservations'])],
             ['gmv', __('GMV'), \App\Support\Money::format($t['gmv'])],
-            ['commission', __('Комиссия'), \App\Support\Money::format($t['commission'])],
+            ['commission', __('Комиссия (по дню офера)'), \App\Support\Money::format($t['commission'])],
             ['active-partners', __('Активные заведения'), $this->activePartners],
             ['repeat-buyers', __('Повторные покупатели'), $this->repeatBuyers],
         ] as [$key, $label, $value])
@@ -31,6 +31,13 @@
             </flux:card>
         @endforeach
     </div>
+
+    <flux:callout class="mt-4" icon="information-circle" data-test="commission-note">
+        <flux:callout.text>
+            {{ __('Комиссия здесь — по дню окна выдачи офера, для аналитики. Для расчётов с заведениями используйте отчёт «Комиссия»: там учётный месяц, и выдачи по спорам относятся к месяцу разбора, поэтому суммы могут не совпадать.') }}
+            <flux:link :href="route('admin.commission')" wire:navigate>{{ __('Открыть отчёт «Комиссия»') }}</flux:link>
+        </flux:callout.text>
+    </flux:callout>
 
     <flux:text class="mt-2 text-xs">
         {{ __('Sell-through — забронировано штук из опубликованных; отменённые покупателем не в счёт, отменённые заведением — в счёте. Pickup rate — выданные брони из забронированных. Активное заведение публиковало предложения не меньше :days разных дней за :period дней; повторный покупатель — не меньше :pickups выдач за :buyer_period дней.', [

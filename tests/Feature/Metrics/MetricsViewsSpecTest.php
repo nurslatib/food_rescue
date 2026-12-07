@@ -26,7 +26,9 @@ use Illuminate\Support\Facades\DB;
 |   и sum(quantity_total) по такому JOIN даст 6 × 5 = 30 вместо 6;
 | - офер O2 без броней: при INNER JOIN с бронями он пропадёт из публикаций;
 | - бронь r3 отменена покупателем — в reservations не считается;
-| - r8 — «Заказ не выдан» (исход спора): не входит в cancelled_by_partner, есть в not_given;
+| - r8 — «Заказ не выдан» (исход спора): cancelled_at = конец окна O5, то есть после
+|   его начала, но в cancelled_by_partner и cancelled_by_partner_after_start
+|   не входит — только в not_given;
 | - O3 начинается в 23:30, O4 — в 00:30 (в UTC это ещё 30 ноября, 18:30):
 |   ts::date при поясе сессии UTC отнесёт O4 и выдачу r6 к 30 ноября и к ноябрю;
 | - выдачи r5 (30 ноября 23:50) и r6 (1 декабря 00:40) — по разные стороны
@@ -129,7 +131,7 @@ function metricsSpecDataset(): array
     test()->travelTo(CarbonImmutable::parse('2026-12-02 11:00'));
     app(ResolveDispute::class)->handle($r7, DisputeOutcome::PickedUp, $admin);  // picked_up_at = 29.11 21:00, комиссия 36 сом
     test()->travelTo(CarbonImmutable::parse('2026-12-02 12:00'));
-    app(ResolveDispute::class)->handle($r8, DisputeOutcome::NotGiven, $admin);
+    app(ResolveDispute::class)->handle($r8, DisputeOutcome::NotGiven, $admin);  // cancelled_at = конец окна O5, 29.11 21:00
 
     test()->travelTo(CarbonImmutable::parse('2026-12-03 12:00'));
 
@@ -167,6 +169,7 @@ test('набор данных собирается и согласован с о
         ->and($d['r7']->fresh()->commission_amount)->toBe(3600)
         ->and($d['r8']->fresh()->cancel_reason_code)->toBe(CancelReasonCode::NotGiven)
         ->and($d['r8']->fresh()->cancelled_by)->toBe(CancelledBy::Partner)
+        ->and($d['r8']->fresh()->cancelled_at->equalTo(CarbonImmutable::parse('2026-11-29 21:00')))->toBeTrue()
         ->and($d['r1']->fresh()->commission_amount)->toBe(2000)
         ->and($d['o2']->reservations()->count())->toBe(0);
 });
@@ -227,7 +230,7 @@ test('metrics_partner_daily', function () {
             'disputes_opened' => 3,           // r7, r8, r9 — у всех есть disputed_at
             'disputes_open' => 1,             // r9
             'cancelled_by_partner' => 0,      // r8 — not_given, сюда не входит
-            'cancelled_by_partner_after_start' => 0,
+            'cancelled_by_partner_after_start' => 0, // r8 отменена в 21:00, после начала окна, но она not_given
             'not_given' => 1,                 // r8
             'gmv' => 30000,                   // r7: 2 × 15 000
             'commission' => 3600,             // 12 % от 30 000
@@ -274,6 +277,7 @@ test('commission_monthly', function () {
             'commission' => 4000,             // 2 000 + 1 000 + 1 000
             'pickups_via_dispute' => 0,
             'commission_via_dispute' => 0,
+            'gmv_via_dispute' => 0,
         ],
         [
             // A, декабрь: r6 в 00:40 1 декабря (в UTC — ещё 30 ноября).
@@ -284,6 +288,7 @@ test('commission_monthly', function () {
             'commission' => 1000,
             'pickups_via_dispute' => 0,
             'commission_via_dispute' => 0,
+            'gmv_via_dispute' => 0,
         ],
         [
             // B, декабрь: r7 выдан 29 ноября, но спор разобран 2 декабря — учёт в декабре.
@@ -295,6 +300,7 @@ test('commission_monthly', function () {
             'commission' => 3600,
             'pickups_via_dispute' => 1,
             'commission_via_dispute' => 3600,
+            'gmv_via_dispute' => 30000,       // r7: 2 × 15 000
         ],
     ]);
 })->skip(SPEC_PENDING);

@@ -38,12 +38,16 @@ test('распроданный офер открывается, но без кн
         ->assertDontSee('data-test="reserve-button"', false);
 });
 
-test('заблокированный покупатель видит плашку вместо кнопки', function () {
+test('заблокированный покупатель видит нейтральную плашку с контактом вместо кнопки', function () {
+    config(['foodrescue.support.contact' => 'help@example.test']);
     $offer = Offer::factory()->create();
 
+    // Блокирует админ вручную, поэтому причину текст не называет.
     $this->actingAs(User::factory()->blocked()->create())
         ->get(route('offers.show', $offer))
         ->assertSee('Бронирование недоступно')
+        ->assertSee('Если это ошибка, свяжитесь с нами: help@example.test')
+        ->assertDontSee('неполученных')
         ->assertDontSee('data-test="reserve-button"', false);
 });
 

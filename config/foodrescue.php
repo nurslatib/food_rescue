@@ -119,4 +119,10 @@ return [
         'interval_minutes' => 5,
     ],
 
+    'support' => [
+        // Куда писать заблокированному покупателю, если блокировка — ошибка.
+        // Телефон или email; на демо — вымышленный адрес.
+        'contact' => env('FOODRESCUE_SUPPORT_CONTACT', 'support@foodrescue.test'),
+    ],
+
 ];

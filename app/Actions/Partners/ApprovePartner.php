@@ -9,7 +9,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Одобрение заявки (правило 11): заведение становится видно покупателям
- * и может публиковать оферы.
+ * и может публиковать оферы. Одобрить можно и отклонённую заявку — если
+ * отказ был ошибкой или заведение исправило данные. rejected_at остаётся историей.
  */
 class ApprovePartner
 {
@@ -23,9 +24,9 @@ class ApprovePartner
         return DB::transaction(function () use ($partner) {
             $partner = Partner::lockForUpdate()->findOrFail($partner->id);
 
-            if ($partner->status !== PartnerStatus::Pending) {
+            if (! in_array($partner->status, [PartnerStatus::Pending, PartnerStatus::Rejected], true)) {
                 throw ValidationException::withMessages([
-                    'partner' => __('Одобрить можно только заявку на модерации.'),
+                    'partner' => __('Одобрить можно только заявку на модерации или отклонённую.'),
                 ]);
             }
 

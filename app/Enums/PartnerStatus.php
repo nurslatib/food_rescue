@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Покупатели видят заведение и его оферы только в статусе Active.
- * Переходы (правило 11): pending → active | rejected; active ⇄ suspended.
+ * Переходы (правило 11): pending → active | rejected; rejected → active; active ⇄ suspended.
  */
 enum PartnerStatus: string
 {

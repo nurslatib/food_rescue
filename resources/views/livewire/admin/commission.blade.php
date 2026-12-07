@@ -36,7 +36,7 @@
                             <td class="py-2 pe-4 text-right">{{ \App\Support\Money::format((int) $row->commission) }}</td>
                             <td class="py-2 text-right">
                                 @if ($row->pickups_via_dispute > 0)
-                                    {{ $row->pickups_via_dispute }} · {{ \App\Support\Money::format((int) $row->commission_via_dispute) }}
+                                    {{ $row->pickups_via_dispute }} · {{ \App\Support\Money::format((int) $row->gmv_via_dispute) }} · {{ \App\Support\Money::format((int) $row->commission_via_dispute) }}
                                 @else
                                     —
                                 @endif

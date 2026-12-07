@@ -58,6 +58,7 @@ class PartnerFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'status' => PartnerStatus::Rejected,
             'approved_at' => null,
+            'rejected_at' => now()->subDay(),
         ]);
     }
 }

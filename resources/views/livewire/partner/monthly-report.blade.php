@@ -19,12 +19,11 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                {{-- Выдачи по коду — всё, кроме подтверждённых по спору. Сумму выдач по спорам
-                     commission_monthly отдельно не считает, поэтому в строках её нет, только в итоге. --}}
+                {{-- Выдачи по коду — всё, кроме подтверждённых по спору. --}}
                 <tr data-test="by-code">
                     <td class="py-2 pe-4">{{ __('Выдано по коду') }}</td>
                     <td class="py-2 pe-4 text-right">{{ $t['pickups'] - $t['pickups_via_dispute'] }}</td>
-                    <td class="py-2 pe-4 text-right">—</td>
+                    <td class="py-2 pe-4 text-right">{{ \App\Support\Money::format($t['gmv'] - $t['gmv_via_dispute']) }}</td>
                     <td class="py-2 text-right">{{ \App\Support\Money::format($t['commission'] - $t['commission_via_dispute']) }}</td>
                 </tr>
                 <tr data-test="via-dispute">
@@ -33,7 +32,7 @@
                         <span class="block text-xs text-zinc-500">{{ __('Покупатель сообщил, что забрал заказ, а код не был введён. Учитывается в месяце разбора спора.') }}</span>
                     </td>
                     <td class="py-2 pe-4 text-right">{{ $t['pickups_via_dispute'] }}</td>
-                    <td class="py-2 pe-4 text-right">—</td>
+                    <td class="py-2 pe-4 text-right">{{ \App\Support\Money::format($t['gmv_via_dispute']) }}</td>
                     <td class="py-2 text-right">{{ \App\Support\Money::format($t['commission_via_dispute']) }}</td>
                 </tr>
             </tbody>

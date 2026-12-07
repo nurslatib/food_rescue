@@ -28,6 +28,7 @@ class RejectPartner
             }
 
             $partner->status = PartnerStatus::Rejected;
+            $partner->rejected_at = now();
             $partner->save();
 
             return $partner;

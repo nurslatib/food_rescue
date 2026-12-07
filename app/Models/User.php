@@ -91,6 +91,18 @@ class User extends Authenticatable
     }
 
     /**
+     * Текст для заблокированного покупателя. Нейтральный: блокирует админ
+     * вручную, и причина не обязательно в неявках.
+     */
+    public function blockedNotice(): string
+    {
+        return __('Бронирование недоступно до :date. Если это ошибка, свяжитесь с нами: :contact', [
+            'date' => $this->blocked_until?->translatedFormat('j F, H:i'),
+            'contact' => config('foodrescue.support.contact'),
+        ]);
+    }
+
+    /**
      * Имя маршрута главной страницы, куда пользователь попадает после входа.
      */
     public function homeRoute(): string

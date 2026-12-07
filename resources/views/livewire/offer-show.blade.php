@@ -60,7 +60,7 @@
         @elseif (auth()->user()?->isBlocked())
             <flux:callout icon="no-symbol" color="red" data-test="buyer-blocked">
                 <flux:callout.text>
-                    {{ __('Бронирование недоступно до :date: слишком много неполученных заказов.', ['date' => auth()->user()->blocked_until->translatedFormat('j F, H:i')]) }}
+                    {{ auth()->user()->blockedNotice() }}
                 </flux:callout.text>
             </flux:callout>
         @elseif (auth()->check() && auth()->user()->cannot('reserve', $offer))

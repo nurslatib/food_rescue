@@ -43,6 +43,7 @@ class PartnerSeeder extends Seeder
                 // Метки модерации согласованы со статусом (CHECK в базе).
                 'approved_at' => in_array($status, [PartnerStatus::Active, PartnerStatus::Suspended], true) ? now()->subMonth() : null,
                 'suspended_at' => $status === PartnerStatus::Suspended ? now()->subDays(2) : null,
+                'rejected_at' => $status === PartnerStatus::Rejected ? now()->subDays(3) : null,
                 'description' => 'Свежая выпечка и блюда дня. Остатки — со скидкой вечером.',
             ]);
         }

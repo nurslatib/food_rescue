@@ -13,7 +13,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Разбор спора админом (правило 9). disputed_at, dispute_reason и no_show_at
- * не трогаем: это история, по ней строится витрина.
+ * не трогаем: это история, по ней строится витрина. Колонки событий
+ * (picked_up_at, cancelled_at) получают время события, а не решения:
+ * время решения хранится только в dispute_resolved_at.
  * Право разбирать (админ) проверяет ReservationPolicy::resolveDispute.
  */
 class ResolveDispute
@@ -67,12 +69,13 @@ class ResolveDispute
 
     /**
      * Отмена «по вине заведения»: комиссии нет, количество в офер не возвращается
-     * (окно давно закончилось).
+     * (окно давно закончилось). Время события — конец окна выдачи: к нему
+     * заказ должны были выдать и не выдали.
      */
     private function notGiven(Reservation $reservation): void
     {
         $reservation->status = ReservationStatus::Cancelled;
-        $reservation->cancelled_at = now();
+        $reservation->cancelled_at = $reservation->offer->pickup_end;
         $reservation->cancelled_by = CancelledBy::Partner;
         $reservation->cancel_reason_code = CancelReasonCode::NotGiven;
         $reservation->cancel_reason = null;
