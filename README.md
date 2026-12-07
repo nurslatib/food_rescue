@@ -4,28 +4,79 @@
 
 Стек: Laravel 13, Livewire 4 и Flux (starter kit), Tailwind, PostgreSQL 18, Laravel Sail, Pest.
 
-## Запуск
+Документы:
+- [docs/DEMO.md](docs/DEMO.md) — сценарий показа на 7 минут и подготовка к нему;
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — как устроен проект: путь запроса, таблицы, решения, вопросы к защите;
+- [docs/GITHUB.md](docs/GITHUB.md) — репозиторий на GitHub и доступ для команды.
 
-Нужны Docker и Linux, macOS или WSL2. На Windows работайте внутри WSL: Sail из PowerShell не запускается. Проект лучше держать в файловой системе WSL (`~/projects/...`), а не на `/mnt/c` или `/mnt/d`: так он работает заметно быстрее.
+## Установка с нуля
+
+Проект запускается в Docker через **Laravel Sail** — это скрипт `./vendor/bin/sail`, обёртка над `docker compose`. Он поднимает три контейнера: PHP-приложение, PostgreSQL и Mailpit (ловушка писем). Ставить на компьютер PHP, Composer, PostgreSQL или Node.js не нужно.
+
+### Windows: WSL2 и Docker Desktop
+
+1. Установите WSL2 с Ubuntu. В PowerShell от администратора выполните `wsl --install`, перезагрузитесь, придумайте логин и пароль Ubuntu.
+2. Установите [Docker Desktop](https://www.docker.com/products/docker-desktop/). В настройках проверьте, что **General → Use the WSL 2 based engine** включено, а в **Resources → WSL Integration** включена ваша Ubuntu.
+3. Все команды ниже выполняйте **в терминале Ubuntu**, а не в PowerShell: Sail в PowerShell не работает.
+4. Клонируйте проект в файловую систему WSL (`~/projects/...`), **не** в `/mnt/c/...`. В `/mnt/c` всё работает в разы медленнее, а ещё там ломаются права на файлы и переводы строк.
+5. Дальше — общие шаги ниже. Открыть проект в VS Code: `code .` из папки проекта (нужно расширение WSL).
+
+### macOS и Linux
+
+Установите Docker Desktop (macOS) или Docker Engine с плагином compose (Linux). На Linux добавьте себя в группу `docker` (`sudo usermod -aG docker $USER`, затем перелогиньтесь), иначе Docker будет требовать `sudo`.
+
+### Общие шаги
 
 ```bash
-git clone <repo> food-rescue && cd food-rescue
+mkdir -p ~/projects && cd ~/projects
+git clone <адрес репозитория> food-rescue && cd food-rescue
+
+# 1. Настройки. .env не хранится в git: у каждого своя копия.
 cp .env.example .env
 
-# Ставим PHP-зависимости через одноразовый контейнер: PHP на машине не нужен
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/opt -w /opt \
-    laravelsail/php84-composer:latest composer install
+# 2. PHP-зависимости (папка vendor) — через одноразовый контейнер с PHP 8.4 и Composer.
+#    --ignore-platform-reqs: в этом контейнере нет части расширений PHP (например pgsql),
+#    они есть в контейнере Sail, где приложение и будет работать.
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/var/www/html -w /var/www/html \
+    laravelsail/php84-composer:latest composer install --ignore-platform-reqs
 
+# 3. Запуск контейнеров. Первый раз собирается образ — 5–10 минут.
 ./vendor/bin/sail up -d
+
+# 4. Ключ шифрования приложения — записывается в .env (APP_KEY).
 ./vendor/bin/sail artisan key:generate
+
+# 5. Таблицы и демо-данные. --drop-views удаляет и SQL-представления метрик:
+#    сам migrate:fresh их не трогает, и создание заново упало бы.
 ./vendor/bin/sail artisan migrate:fresh --seed --drop-views
+
+# 6. Фронтенд (Tailwind, Vite): JS-зависимости и сборка CSS/JS.
 ./vendor/bin/sail npm install
-./vendor/bin/sail npm run build      # или `sail npm run dev` во время разработки
+./vendor/bin/sail npm run build      # или `sail npm run dev` — пересборка на лету во время разработки
 ```
 
-Удобно завести алиас: `alias sail='./vendor/bin/sail'`.
+Откройте http://localhost и войдите любым тестовым пользователем (ниже). Проверка, что всё на месте: `./vendor/bin/sail artisan test` — все тесты зелёные.
 
-Если порт 5173 уже занят другим проектом, раскомментируйте в `.env` строку `VITE_PORT=5174`: Sail пробросит этот порт, а Vite будет его слушать.
+Удобно завести алиас, чтобы писать `sail` вместо `./vendor/bin/sail`: добавьте `alias sail='./vendor/bin/sail'` в `~/.bashrc` (или `~/.zshrc` на macOS).
+
+Остановить контейнеры — `sail down` (данные базы сохраняются). Следующий запуск — просто `sail up -d`.
+
+### Частые ошибки
+
+| Что видно | Причина и что делать |
+|---|---|
+| `Cannot connect to the Docker daemon` | Docker Desktop не запущен, или в Windows не включена **WSL Integration** для вашей Ubuntu. Запустите Docker Desktop, проверьте настройку. |
+| `Bind for 0.0.0.0:80 failed: port is already allocated` (или 5432, 5173, 8025) | Порт занят другой программой (часто — другой проект на Sail, локальный PostgreSQL, Skype/IIS на 80). В `.env` раскомментируйте `APP_PORT=8080` (или `FORWARD_DB_PORT=5433`, `VITE_PORT=5174`), затем `sail down && sail up -d`. Сайт тогда — http://localhost:8080. |
+| `./vendor/bin/sail: No such file or directory` | Не выполнен шаг 2 (`composer install`) или он завершился ошибкой — посмотрите её вывод. |
+| `$'\r': command not found`, `bad interpreter` | Проект клонирован Git'ом из Windows, и переводы строк стали CRLF. Удалите папку и клонируйте заново **внутри Ubuntu** (WSL). |
+| Очень медленно, `Permission denied` | Проект лежит в `/mnt/c/...`. Перенесите в `~/projects` внутри WSL. |
+| `No application encryption key has been specified` | Не выполнен `sail artisan key:generate`. |
+| `SQLSTATE[08006] … Connection refused` сразу после `sail up` | PostgreSQL ещё стартует. Подождите 10–20 секунд и повторите. |
+| `relation "metrics_partner_daily" already exists` при `migrate:fresh` | Забыли `--drop-views`. Повторите с ним. |
+| `Vite manifest not found` | Не собран фронтенд: `sail npm run build`. |
+| `npm run build` вне Sail падает | Запускайте через Sail: `sail npm ...` — в контейнере нужная версия Node.js. |
+| Тесты: `database "testing" does not exist` | Базу `testing` Sail создаёт только при **первом** создании тома PostgreSQL. Создайте вручную: `docker compose exec pgsql psql -U sail -d food_rescue -c "CREATE DATABASE testing"`. |
+| Предупреждения `WWWUSER variable is not set` | Появляются, если звать `docker compose` напрямую, а не `sail`. Безвредны; см. комментарий в `.env.example`. |
 
 После запуска доступны:
 
