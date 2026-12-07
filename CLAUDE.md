@@ -47,13 +47,13 @@ MVP — только самовывоз и оплата на месте: зав�
 ## Модель данных
 Это минимум. Поля можно уточнять, но изменения сначала согласуй со мной.
 
-**users**: id, name, phone (unique, формат +996XXXXXXXXX), email (nullable; у сотрудника заведения обязателен — его спрашивает заявка на подключение), password, role, partner_id (nullable; CHECK: у роли partner не null), locale (ru|ky), blocked_until (nullable; только ручная блокировка админом, см. правило 8), timestamps. Колонки no_show_count нет: no-show считаются по `reservations.no_show_at`.
+**users**: id, name, phone (unique, формат +996XXXXXXXXX), email (nullable; у сотрудника заведения обязателен — его спрашивает заявка на подключение), password, role, partner_id (nullable; CHECK: у роли partner не null), locale (ru|ky), blocked_until (nullable; только ручная блокировка админом, см. правило 8), blocked_at и blocked_by (nullable, кто из админов и когда заблокировал последним), timestamps. Колонки no_show_count нет: no-show считаются по `reservations.no_show_at`.
 
-**partners** (заведения): id, name, type (bakery|coffee|confectionery|cafe|restaurant|grocery), description, address, district (leninsky|oktyabrsky|pervomaysky|sverdlovsky), lat, lng, phone, status (pending|active|suspended), commission_rate_bp (int, базисные пункты; DEFAULT в БД нет — при создании заведения код ставит значение из конфига, сейчас 1200 = 12%), rating_avg, rating_count, timestamps.
+**partners** (заведения): id, name, type (bakery|coffee|confectionery|cafe|restaurant|grocery), description, address, district (leninsky|oktyabrsky|pervomaysky|sverdlovsky), lat, lng, phone, status (pending|active|rejected|suspended; CHECK на значения), approved_at (nullable), suspended_at (nullable, последняя приостановка), commission_rate_bp (int, базисные пункты; DEFAULT в БД нет — при создании заведения код ставит значение из конфига, сейчас 1200 = 12%), rating_avg, rating_count, timestamps.
 
 **offers**: id, partner_id, kind (surprise_box|item), title, description, original_price, price, quantity_total, quantity_available, pickup_start, pickup_end, best_before (nullable, только для item), status (active|sold_out|expired|cancelled; cancelled = продажа остановлена, существующие брони в силе), cancelled_at (nullable, когда заведение остановило продажу), timestamps. CHECK: `price > 0`, `price < original_price`, `quantity_total > 0`, `quantity_available BETWEEN 0 AND quantity_total`.
 
-**reservations**: id, offer_id, user_id, quantity, unit_price, total_price, commission_amount (nullable, заполняется при выдаче), pickup_code (6 цифр), status (reserved|picked_up|cancelled|no_show|disputed), reserved_at, picked_up_at, cancelled_at, cancelled_by (nullable, buyer|partner|admin), cancel_reason_code (nullable, sold_out|closing_early|other; обязателен при cancelled_by = partner), cancel_reason (nullable, до 200 символов, обязателен только при cancel_reason_code = other), no_show_at (nullable, когда планировщик отметил неявку), disputed_at (nullable), dispute_reason (nullable, см. правило 9), timestamps. CHECK: `quantity > 0`.
+**reservations**: id, offer_id, user_id, quantity, unit_price, total_price, commission_amount (nullable, заполняется при выдаче), pickup_code (6 цифр), status (reserved|picked_up|cancelled|no_show|disputed), reserved_at, picked_up_at, cancelled_at, cancelled_by (nullable, buyer|partner|admin), cancel_reason_code (nullable, sold_out|closing_early|other|not_given; обязателен при cancelled_by = partner; not_given ставит только админ при разборе спора), cancel_reason (nullable, до 200 символов, обязателен только при cancel_reason_code = other), no_show_at (nullable, когда планировщик отметил неявку), disputed_at (nullable), dispute_reason (nullable, см. правило 9), dispute_resolved_at и dispute_resolved_by (nullable, админ и время разбора спора), timestamps. CHECK: `quantity > 0`.
 
 **reviews**: id, reservation_id (unique), user_id, partner_id, rating (1–5), comment (nullable), timestamps.
 
@@ -84,9 +84,9 @@ MVP — только самовывоз и оплата на месте: зав�
    - офер `active` с прошедшим `pickup_end` → `expired`. Офер `sold_out` остаётся `sold_out`: для метрик это финальное состояние «всё разобрали»;
    - бронь, которая после `pickup_end + no_show_grace_minutes` всё ещё `reserved` → `no_show`, записывается `no_show_at`. Оба шага — одиночные UPDATE; условие `status = 'reserved'` в WHERE защищает от гонки с `ConfirmPickup`;
    - автоматической блокировки нет (и флага для неё в конфиге нет): при оплате на месте no-show зависит от того, ввёл ли партнёр код, и наказывать покупателя автоматически по этим данным нельзя. `blocked_until` — только ручная блокировка админом (этап 5); `ReserveOffer` по-прежнему её проверяет. No-show за 30 дней считаются по `no_show_at`; на этапе 5 админ видит список покупателей с ≥ 3 no-show за 30 дней.
-9. **Спор**: в течение `dispute_window_hours` (48 ч) после `no_show_at` покупатель выбирает «Я забрал заказ» или «Заведение не выдало заказ» → статус `disputed`, записываются `disputed_at` и `dispute_reason`. Комиссия не начисляется. Разбирает админ (этап 5): → `picked_up` с комиссией / `no_show` / `cancelled` с `cancelled_by = partner`. До этапа 5 спор остаётся `disputed`.
+9. **Спор**: в течение `dispute_window_hours` (48 ч) после `no_show_at` покупатель выбирает «Я забрал заказ» или «Заведение не выдало заказ» → статус `disputed`, записываются `disputed_at` и `dispute_reason`. Комиссия не начисляется. Разбирает админ (`ResolveDispute`), записываются `dispute_resolved_at` и `dispute_resolved_by`. Исходы: → `picked_up` с комиссией, `picked_up_at = pickup_end` офера (дата события для аналитики — последний момент, когда выдача могла случиться); → `no_show` (`no_show_at` не меняется); → `cancelled`, `cancelled_by = partner`, `cancel_reason_code = not_given`. Комиссия по спору попадает в финансовый отчёт за месяц разбора: отчёт группирует по `COALESCE(dispute_resolved_at, picked_up_at)` и задним числом не меняется.
 10. **Отзыв** оставляется только по своей брони в статусе `picked_up`, один раз и в течение 48 часов. После отзыва рейтинг заведения пересчитывается под блокировкой строки `partners` (`lockForUpdate`): иначе параллельный отзыв может потеряться в подсчёте. Рейтинг показывается покупателям только при `rating_count >= rating.min_reviews` (3), до этого — ничего. Комментарии к отзывам видит только заведение, на отдельном экране кабинета и без имени покупателя; публично они не показываются.
-11. **Модерация**: новое заведение видно покупателям только после одобрения админом (`active`). Если заведение приостановлено (`suspended`), его оферы скрываются.
+11. **Модерация**: новое заведение видно покупателям только после одобрения админом (`active`, записывается `approved_at`). Заявку можно отклонить (`rejected`). Приостановить (`suspended`, записывается `suspended_at`) можно только одобренное заведение, его оферы скрываются; возобновление возвращает `active`.
 
 ## Экраны
 **Покупатель**
@@ -100,7 +100,7 @@ MVP — только самовывоз и оплата на месте: зав�
 - Создание офера с подсказками и кнопкой «Повторить вчерашний».
 - «Выдача»: одно поле для кода и подтверждение.
 - Отзывы: оценки и комментарии покупателей без их имён.
-- Отчёт за месяц: сколько выдано, на какую сумму, комиссия.
+- Отчёт за месяц: сколько выдано, на какую сумму, комиссия (из `commission_monthly`; выдачи по разобранным спорам — отдельными строками).
 - Заявка на подключение заведения.
 - Телефон покупателя виден заведению только для активных броней этого заведения.
 
@@ -108,7 +108,7 @@ MVP — только самовывоз и оплата на месте: зав�
 - Модерация заявок заведений, приостановка.
 - Разбор споров по броням (правило 9).
 - Список покупателей с ≥ 3 no-show за 30 дней и ручная блокировка (`blocked_until`).
-- Отчёт по комиссии за месяц по каждому заведению и экспорт в CSV.
+- Отчёт по комиссии за месяц по каждому заведению и экспорт в CSV (разделитель `;`, UTF-8 с BOM, суммы вида `1234,50`, защита от формул в ячейках).
 - Метрики за выбранный период: опубликовано, забронировано, выдано, no-show; sell-through = забронировано / опубликовано; pickup rate = выдано / забронировано; GMV; комиссия; активные заведения (публиковали оферы минимум 3 дня за неделю); повторные покупатели (2 и больше выдачи за 30 дней).
 
 ## Безопасность
@@ -150,4 +150,10 @@ MVP — только самовывоз и оплата на месте: зав�
 3. **Покупатель**: лента с расстоянием и фильтрами, карта (Leaflet), карточка офера, бронирование, «Мои брони», отмена.
 4. **Доверие и планировщик**: активная бронь (правило 4), отмена покупателем и заведением (правило 6), выдача только активной брони, планировщик expired / no-show (правило 8), спор (правило 9), отзывы и рейтинг, удаление `users.no_show_count`. `ExpireOffers` и `MarkNoShows` — одиночные UPDATE, пользователей не трогают (автоблокировки нет).
 5. **Админ**: модерация, отчёт по комиссии и CSV, страница метрик, ручной сброс пароля пользователю (SMS нет, а email у покупателя необязателен). В надёжности заведений — доля отмен заведением и отдельно доля отмен после `pickup_start`: заведение может взять деньги и вместо кода отменить бронь с причиной, тогда комиссии нет и спор невозможен. На экране модерации заявки показывать email сотрудника, подавшего заявку. Разбор спора с исходом «заведение не выдало» → `cancelled`, `cancelled_by = partner`, `cancel_reason_code = not_given`; код `not_given` доступен только админу, заведение его выбрать не может.
+   Решения этапа 5:
+   - метрики и отчёты читают SQL-представления (`metrics_partner_daily`, `metrics_partner_publish_days`, `metrics_buyer_daily_pickups`, `commission_monthly`); запросы представлений пишу я, код делает заготовки с типизированными колонками и `WHERE false`;
+   - даты в представлениях — только `(ts AT TIME ZONE 'Asia/Bishkek')::date`, не через таймзону сессии: представления читает Power BI с другой таймзоной;
+   - sell-through считаем в штуках; брони, отменённые заведением, входят в «забронировано»; в `metrics_partner_daily` есть `units_picked_up`; колонки отмен заведением не включают `not_given`, для него отдельная колонка;
+   - отчёт за месяц для заведения читает `commission_monthly`, только своё заведение, строки по спорам — отдельно;
+   - тесты-спецификации представлений помечены `->skip` до готовых запросов; у каждого ожидаемого числа — комментарий, как оно получено.
 6. **Позже, без моей команды не начинать**: онлайн-оплата через ELQR-агрегатор, Telegram-уведомления партнёрам о бронях, PWA.
