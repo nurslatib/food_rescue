@@ -25,6 +25,14 @@ class ReservationPolicy
     }
 
     /**
+     * Оспорить no-show можно только по своей брони. Не истёк ли срок, решает OpenDispute.
+     */
+    public function dispute(User $user, Reservation $reservation): bool
+    {
+        return $user->id === $reservation->user_id;
+    }
+
+    /**
      * Подтвердить выдачу может только сотрудник заведения, чей это офер.
      * Приостановленное заведение тоже выдаёт: покупатель уже забронировал.
      */

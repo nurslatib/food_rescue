@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CancelledBy;
 use App\Enums\CancelReasonCode;
+use App\Enums\DisputeReason;
 use App\Enums\ReservationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReservationFactory;
@@ -34,6 +35,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CancelReasonCode|null $cancel_reason_code
  * @property string|null $cancel_reason
  * @property CarbonImmutable|null $no_show_at
+ * @property CarbonImmutable|null $disputed_at
+ * @property DisputeReason|null $dispute_reason
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -61,6 +64,8 @@ class Reservation extends Model
             'cancelled_by' => CancelledBy::class,
             'cancel_reason_code' => CancelReasonCode::class,
             'no_show_at' => 'datetime',
+            'disputed_at' => 'datetime',
+            'dispute_reason' => DisputeReason::class,
         ];
     }
 
@@ -106,6 +111,16 @@ class Reservation extends Model
         return $this->status === ReservationStatus::Reserved
             && $this->offer->pickup_end->isFuture()
             && ($this->offer->pickup_start->isFuture() || ! $graceEnds->isPast());
+    }
+
+    /**
+     * Можно ли оспорить no-show (правило 9): не позже dispute.window_hours после отметки.
+     */
+    public function canDispute(): bool
+    {
+        return $this->status === ReservationStatus::NoShow
+            && $this->no_show_at !== null
+            && ! $this->no_show_at->addHours(config('foodrescue.dispute.window_hours'))->isPast();
     }
 
     /**

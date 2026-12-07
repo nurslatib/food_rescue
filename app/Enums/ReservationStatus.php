@@ -9,6 +9,9 @@ enum ReservationStatus: string
     case Cancelled = 'cancelled';
     case NoShow = 'no_show';
 
+    // Покупатель оспорил no-show; разбирает админ (этап 5).
+    case Disputed = 'disputed';
+
     public function label(): string
     {
         return match ($this) {
@@ -16,6 +19,7 @@ enum ReservationStatus: string
             self::PickedUp => __('Получено'),
             self::Cancelled => __('Отменено'),
             self::NoShow => __('Не пришёл'),
+            self::Disputed => __('Спор'),
         };
     }
 
@@ -29,6 +33,7 @@ enum ReservationStatus: string
             self::PickedUp => 'green',
             self::Cancelled => 'zinc',
             self::NoShow => 'red',
+            self::Disputed => 'amber',
         };
     }
 }

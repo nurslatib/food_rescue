@@ -3,6 +3,8 @@
 namespace App\Livewire\Buyer;
 
 use App\Actions\Reservations\CancelReservation;
+use App\Actions\Reservations\OpenDispute;
+use App\Enums\DisputeReason;
 use App\Models\Reservation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,5 +62,20 @@ class MyReservations extends Component
         $cancelReservation->handle($reservation);
 
         Flux::toast(variant: 'success', text: __('Бронь отменена.'));
+    }
+
+    public function dispute(int $reservationId, string $reason, OpenDispute $openDispute): void
+    {
+        $reservation = Reservation::findOrFail($reservationId);
+
+        $this->authorize('dispute', $reservation);
+
+        // Причина приходит из кнопки, но клиент может прислать что угодно.
+        $disputeReason = DisputeReason::tryFrom($reason);
+        abort_if($disputeReason === null, 422);
+
+        $openDispute->handle($reservation, $disputeReason);
+
+        Flux::toast(variant: 'success', text: __('Спор открыт. Администратор разберётся.'));
     }
 }

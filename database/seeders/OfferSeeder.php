@@ -123,6 +123,8 @@ class OfferSeeder extends Seeder
             'pickup_end' => $now->subHours(3),
         ], OfferStatus::Expired);
         $this->reserve($coffeeExpired, $ermek, 1, ReservationStatus::NoShow);
+        // Бакыт говорит, что забрал заказ, а код не ввели: спор ждёт админа.
+        $this->reserve($coffeeExpired, $bakyt, 1, ReservationStatus::Disputed);
 
         // Ещё один no-show заблокированного покупателя — всего три за 30 дней.
         $otherExpired = $this->offer(Partner::where('name', 'Медовый слой')->sole(), [
@@ -192,16 +194,19 @@ class OfferSeeder extends Seeder
             ReservationStatus::PickedUp => $factory->pickedUp(),
             ReservationStatus::Cancelled => $factory->cancelled(),
             ReservationStatus::NoShow => $factory->noShow(),
+            ReservationStatus::Disputed => $factory->disputed(),
         };
+
+        $noShowAt = $offer->pickup_end->addMinutes(config('foodrescue.reservation.no_show_grace_minutes'));
+        $isNoShow = in_array($status, [ReservationStatus::NoShow, ReservationStatus::Disputed], true);
 
         $reservation = $factory->create([
             'quantity' => $quantity,
             'reserved_at' => $reservedAt,
             'picked_up_at' => $status === ReservationStatus::PickedUp ? $offer->pickup_start->addMinutes(20) : null,
             'cancelled_at' => $status === ReservationStatus::Cancelled ? $reservedAt->addMinutes(10) : null,
-            'no_show_at' => $status === ReservationStatus::NoShow
-                ? $offer->pickup_end->addMinutes(config('foodrescue.reservation.no_show_grace_minutes'))
-                : null,
+            'no_show_at' => $isNoShow ? $noShowAt : null,
+            'disputed_at' => $status === ReservationStatus::Disputed ? $noShowAt->addMinutes(30) : null,
         ]);
 
         if ($status !== ReservationStatus::Cancelled) {

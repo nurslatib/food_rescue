@@ -77,6 +77,30 @@
                                 {{ __('Отменено заведением: :reason', ['reason' => $reservation->cancelReasonText()]) }}
                             </span>
                         @endif
+
+                        @if ($reservation->status === \App\Enums\ReservationStatus::Disputed)
+                            <span class="block text-zinc-500" data-test="disputed-{{ $reservation->id }}">
+                                {{ __('Спор открыт: «:reason». Разберёт администратор.', ['reason' => $reservation->dispute_reason->label()]) }}
+                            </span>
+                        @endif
+
+                        {{-- Спор по no-show: две кнопки, без комментария (правило 9). --}}
+                        @if ($reservation->canDispute())
+                            @can('dispute', $reservation)
+                                <span class="mt-1 flex flex-wrap gap-2">
+                                    @foreach (\App\Enums\DisputeReason::cases() as $reason)
+                                        <flux:button
+                                            size="xs"
+                                            wire:click="dispute({{ $reservation->id }}, '{{ $reason->value }}')"
+                                            wire:confirm="{{ __('Открыть спор: «:reason»?', ['reason' => $reason->label()]) }}"
+                                            data-test="dispute-{{ $reservation->id }}-{{ $reason->value }}"
+                                        >
+                                            {{ $reason->label() }}
+                                        </flux:button>
+                                    @endforeach
+                                </span>
+                            @endcan
+                        @endif
                     </span>
                     {{-- reserved в истории — срок выдачи прошёл, планировщик ещё не отметил no-show. --}}
                     @if ($reservation->status === \App\Enums\ReservationStatus::Reserved)

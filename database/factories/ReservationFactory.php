@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\CancelledBy;
 use App\Enums\CancelReasonCode;
+use App\Enums\DisputeReason;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
 use App\Models\Reservation;
@@ -78,6 +79,19 @@ class ReservationFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'status' => ReservationStatus::NoShow,
             'no_show_at' => now(),
+        ]);
+    }
+
+    /**
+     * Покупатель оспорил no-show.
+     */
+    public function disputed(DisputeReason $reason = DisputeReason::PickedUp): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ReservationStatus::Disputed,
+            'no_show_at' => now(),
+            'disputed_at' => now(),
+            'dispute_reason' => $reason,
         ]);
     }
 }
