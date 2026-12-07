@@ -28,6 +28,7 @@ class PartnerSeeder extends Seeder
             ['Казан у арыка', PartnerType::Restaurant, District::Sverdlovsky, 'ул. Курманжан Датка, 209', 42.8636, 74.6528, PartnerStatus::Active],
             ['Свежий прилавок', PartnerType::Grocery, District::Leninsky, 'ул. Фучика, 3', 42.8935, 74.5880, PartnerStatus::Pending],
             ['Боорсок и чай', PartnerType::Cafe, District::Oktyabrsky, 'мкр. Джал, 15', 42.8327, 74.5945, PartnerStatus::Suspended],
+            ['Лепёшка у моста', PartnerType::Bakery, District::Sverdlovsky, 'ул. Жукеева-Пудовкина, 77', 42.8712, 74.6401, PartnerStatus::Rejected],
         ];
 
         foreach ($partners as [$name, $type, $district, $address, $lat, $lng, $status]) {
@@ -40,7 +41,7 @@ class PartnerSeeder extends Seeder
                 'lng' => $lng,
                 'status' => $status,
                 // Метки модерации согласованы со статусом (CHECK в базе).
-                'approved_at' => $status === PartnerStatus::Pending ? null : now()->subMonth(),
+                'approved_at' => in_array($status, [PartnerStatus::Active, PartnerStatus::Suspended], true) ? now()->subMonth() : null,
                 'suspended_at' => $status === PartnerStatus::Suspended ? now()->subDays(2) : null,
                 'description' => 'Свежая выпечка и блюда дня. Остатки — со скидкой вечером.',
             ]);

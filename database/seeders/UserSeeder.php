@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Users\BlockUser;
+use App\Actions\Users\UnblockUser;
 use App\Enums\Locale;
 use App\Models\Partner;
 use App\Models\User;
@@ -15,7 +17,7 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::factory()->admin()->create([
+        $admin = User::factory()->admin()->create([
             'name' => 'Админ',
             'phone' => '+996700000001',
             'email' => 'admin@foodrescue.test',
@@ -46,11 +48,28 @@ class UserSeeder extends Seeder
             'locale' => Locale::Ky,
         ]);
 
-        // Заблокирован за 3 no-show: сами no-show создаёт OfferSeeder.
-        User::factory()->blocked()->create([
+        // Сотрудник заведения, чья заявка ждёт модерации: админ видит его email.
+        User::factory()->partner(Partner::where('name', 'Свежий прилавок')->sole())->create([
+            'name' => 'Марат (Свежий прилавок)',
+            'phone' => '+996700000004',
+            'email' => 'prilavok@foodrescue.test',
+        ]);
+
+        // Заблокирован админом вручную за 3 no-show: сами no-show создаёт OfferSeeder.
+        $ermek = User::factory()->create([
             'name' => 'Эрмек',
             'phone' => '+996555000003',
             'email' => null,
         ]);
+        app(BlockUser::class)->handle($ermek, $admin);
+
+        // Был заблокирован и разблокирован: история блокировки остаётся.
+        $jyldyz = User::factory()->create([
+            'name' => 'Жылдыз',
+            'phone' => '+996555000004',
+            'email' => null,
+        ]);
+        app(BlockUser::class)->handle($jyldyz, $admin);
+        app(UnblockUser::class)->handle($jyldyz);
     }
 }

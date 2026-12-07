@@ -2,9 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Reservations\ResolveDispute;
 use App\Actions\Reviews\SubmitReview;
 use App\Enums\CancelledBy;
 use App\Enums\CancelReasonCode;
+use App\Enums\DisputeOutcome;
+use App\Enums\DisputeReason;
 use App\Enums\OfferStatus;
 use App\Enums\PartnerStatus;
 use App\Enums\ReservationStatus;
@@ -129,6 +132,26 @@ class OfferSeeder extends Seeder
         // Бакыт говорит, что забрал заказ, а код не ввели: спор ждёт админа.
         $this->reserve($coffeeExpired, $bakyt, 1, ReservationStatus::Disputed);
 
+        // Споры прошлого вечера, разобранные админом всеми тремя способами (правило 9).
+        $admin = User::where('phone', '+996700000001')->sole();
+        $jyldyz = User::where('phone', '+996555000004')->sole();
+        $croissants = $this->offer($coffee, [
+            'title' => 'Вечерние круассаны',
+            'description' => 'Круассаны и слойки.',
+            'original_price' => 36000,
+            'price' => 18000,
+            'quantity_total' => 3,
+            'pickup_start' => $now->subDay()->setTime(18, 0),
+            'pickup_end' => $now->subDay()->setTime(20, 0),
+        ], OfferStatus::Expired);
+        $resolveDispute = app(ResolveDispute::class);
+        // Айгуль забрала, код не ввели: выдано, комиссия в месяце разбора.
+        $resolveDispute->handle($this->reserve($croissants, $aigul, 1, ReservationStatus::Disputed), DisputeOutcome::PickedUp, $admin);
+        // Бакыт: заведение не выдало — отмена по вине заведения, причина not_given.
+        $resolveDispute->handle($this->reserve($croissants, $bakyt, 1, ReservationStatus::Disputed, DisputeReason::NotGiven), DisputeOutcome::NotGiven, $admin);
+        // Жылдыз спорила, но админ оставил неявку.
+        $resolveDispute->handle($this->reserve($croissants, $jyldyz, 1, ReservationStatus::Disputed), DisputeOutcome::NoShow, $admin);
+
         // Ещё один no-show заблокированного покупателя — всего три за 30 дней.
         $otherExpired = $this->offer(Partner::where('name', 'Медовый слой')->sole(), [
             'title' => 'Пирожные дня',
@@ -187,8 +210,13 @@ class OfferSeeder extends Seeder
      * Создаёт бронь и держит остаток офера согласованным: отменённые покупателем
      * брони место не занимают, остальные — занимают. При остатке 0 офер sold_out.
      */
-    private function reserve(Offer $offer, User $user, int $quantity, ReservationStatus $status = ReservationStatus::Reserved): Reservation
-    {
+    private function reserve(
+        Offer $offer,
+        User $user,
+        int $quantity,
+        ReservationStatus $status = ReservationStatus::Reserved,
+        DisputeReason $disputeReason = DisputeReason::PickedUp,
+    ): Reservation {
         $reservedAt = $offer->pickup_start->subHour();
 
         $factory = Reservation::factory()->for($offer)->for($user);
@@ -197,7 +225,7 @@ class OfferSeeder extends Seeder
             ReservationStatus::PickedUp => $factory->pickedUp(),
             ReservationStatus::Cancelled => $factory->cancelled(),
             ReservationStatus::NoShow => $factory->noShow(),
-            ReservationStatus::Disputed => $factory->disputed(),
+            ReservationStatus::Disputed => $factory->disputed($disputeReason),
         };
 
         $noShowAt = $offer->pickup_end->addMinutes(config('foodrescue.reservation.no_show_grace_minutes'));

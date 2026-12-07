@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\CancelledBy;
+use App\Enums\CancelReasonCode;
 use App\Enums\OfferStatus;
 use App\Enums\PartnerStatus;
 use App\Enums\ReservationStatus;
@@ -14,10 +15,11 @@ use Illuminate\Support\Facades\Hash;
 test('db:seed проходит и создаёт демо-данные', function () {
     $this->seed();
 
-    expect(Partner::count())->toBe(10)
+    expect(Partner::count())->toBe(11)
         ->and(Partner::distinct()->count('district'))->toBe(4)
         ->and(Partner::where('status', PartnerStatus::Pending)->exists())->toBeTrue()
-        ->and(Partner::where('status', PartnerStatus::Suspended)->exists())->toBeTrue();
+        ->and(Partner::where('status', PartnerStatus::Suspended)->exists())->toBeTrue()
+        ->and(Partner::where('status', PartnerStatus::Rejected)->exists())->toBeTrue();
 
     foreach (UserRole::cases() as $role) {
         expect(User::where('role', $role)->exists())->toBeTrue();
@@ -35,11 +37,28 @@ test('db:seed проходит и создаёт демо-данные', functio
 test('тестовые логины из README работают', function () {
     $this->seed();
 
-    foreach (['+996700000001', '+996700000002', '+996700000003', '+996555000001', '+996555000002', '+996555000003'] as $phone) {
+    foreach (['+996700000001', '+996700000002', '+996700000003', '+996700000004', '+996555000001', '+996555000002', '+996555000003', '+996555000004'] as $phone) {
         expect(Hash::check('password', User::where('phone', $phone)->sole()->password))->toBeTrue();
     }
 
-    expect(User::where('phone', '+996555000003')->sole()->isBlocked())->toBeTrue();
+    $admin = User::where('phone', '+996700000001')->sole();
+    $ermek = User::where('phone', '+996555000003')->sole();
+    $jyldyz = User::where('phone', '+996555000004')->sole();
+
+    expect($ermek->isBlocked())->toBeTrue()
+        ->and($ermek->blocked_by)->toBe($admin->id)
+        ->and($jyldyz->isBlocked())->toBeFalse()
+        ->and($jyldyz->blocked_at)->not->toBeNull();
+});
+
+test('в сидах есть споры, разобранные каждым из трёх способов', function () {
+    $this->seed();
+
+    $resolved = Reservation::whereNotNull('dispute_resolved_at')->get();
+
+    expect($resolved->pluck('status')->map->value->sort()->values()->all())->toBe(['cancelled', 'no_show', 'picked_up'])
+        ->and($resolved->firstWhere('status', ReservationStatus::Cancelled)->cancel_reason_code)->toBe(CancelReasonCode::NotGiven)
+        ->and($resolved->firstWhere('status', ReservationStatus::PickedUp)->commission_amount)->toBeGreaterThan(0);
 });
 
 test('в сидах есть отмена заведением, спор и рейтинг, видимый покупателям', function () {
