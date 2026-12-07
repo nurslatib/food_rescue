@@ -29,12 +29,23 @@ test('партнёр останавливает продажу своего оф
         ->and($reservation->refresh()->status)->toBe(ReservationStatus::Reserved);
 });
 
-test('у распроданного офера тоже можно остановить продажу', function () {
+test('у распроданного офера продажу не остановить: sold_out — финальный статус', function () {
     $offer = Offer::factory()->for($this->staff->partner)->soldOut()->create();
 
-    app(StopOfferSales::class)->handle($offer);
+    expectValidationError(fn () => app(StopOfferSales::class)->handle($offer), 'offer');
 
-    expect($offer->refresh()->status)->toBe(OfferStatus::Cancelled);
+    expect($offer->refresh()->status)->toBe(OfferStatus::SoldOut)
+        ->and($offer->cancelled_at)->toBeNull();
+});
+
+test('у распроданного офера кнопки «Остановить продажу» нет, у активного — есть', function () {
+    $soldOut = Offer::factory()->for($this->staff->partner)->soldOut()->create();
+    $active = Offer::factory()->for($this->staff->partner)->create();
+
+    $this->get(route('partner.today'))
+        ->assertOk()
+        ->assertDontSee('data-test="stop-sales-'.$soldOut->id.'"', escape: false)
+        ->assertSee('data-test="stop-sales-'.$active->id.'"', escape: false);
 });
 
 test('остановить продажу чужого офера нельзя', function () {
