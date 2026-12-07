@@ -30,6 +30,13 @@
             </flux:callout>
             @break
 
+        @case(\App\Enums\PartnerStatus::Rejected)
+            <flux:callout class="mt-6" icon="x-circle" color="zinc" data-test="partner-rejected">
+                <flux:callout.heading>{{ __('Заявка отклонена') }}</flux:callout.heading>
+                <flux:callout.text>{{ __('Публиковать предложения нельзя. Если считаете это ошибкой, свяжитесь с администратором.') }}</flux:callout.text>
+            </flux:callout>
+            @break
+
         @case(\App\Enums\PartnerStatus::Suspended)
             <flux:callout class="mt-6" icon="exclamation-triangle" color="red" data-test="partner-suspended">
                 <flux:callout.heading>{{ __('Заведение приостановлено') }}</flux:callout.heading>
@@ -134,7 +141,7 @@
             <flux:error name="reservation" />
 
             <flux:radio.group wire:model.live="reasonCode" :label="__('Причина')">
-                @foreach (\App\Enums\CancelReasonCode::options() as $value => $label)
+                @foreach (\App\Enums\CancelReasonCode::partnerOptions() as $value => $label)
                     <flux:radio :value="$value" :label="$label" />
                 @endforeach
             </flux:radio.group>

@@ -23,6 +23,14 @@ class CancelReservationByPartner
      */
     public function handle(Reservation $reservation, CancelReasonCode $code, ?string $reason = null): Reservation
     {
+        // «Заказ не выдан» — вывод админа по спору, а не причина, которую
+        // заведение может назвать само (правило 9).
+        if (! in_array($code, CancelReasonCode::forPartner(), true)) {
+            throw ValidationException::withMessages([
+                'reasonCode' => __('Эту причину заведение выбрать не может.'),
+            ]);
+        }
+
         $reason = trim((string) $reason);
 
         // Свой текст нужен только для «Другое»; для остальных кодов причину

@@ -111,3 +111,42 @@ test('у брони в споре есть время и причина спор
         ->update(['status' => 'disputed']))
         ->toThrow(QueryException::class);
 });
+
+test('у заведения только известные статусы', function () {
+    expect(fn () => DB::table('partners')->where('id', Partner::factory()->create()->id)->update(['status' => 'deleted']))
+        ->toThrow(QueryException::class);
+});
+
+test('одобренное и приостановленное заведение всегда с меткой одобрения', function (string $status) {
+    $partner = Partner::factory()->pending()->create();
+
+    expect(fn () => DB::table('partners')->where('id', $partner->id)->update(['status' => $status, 'suspended_at' => now()]))
+        ->toThrow(QueryException::class);
+})->with(['active', 'suspended']);
+
+test('приостановленное заведение всегда с меткой приостановки', function () {
+    $partner = Partner::factory()->create();
+
+    expect(fn () => DB::table('partners')->where('id', $partner->id)->update(['status' => 'suspended']))
+        ->toThrow(QueryException::class);
+});
+
+test('«Заказ не выдан» бывает только исходом разобранного спора', function () {
+    expect(fn () => Reservation::factory()->cancelledByPartner(CancelReasonCode::NotGiven)->create())
+        ->toThrow(QueryException::class);
+});
+
+test('время и автор разбора спора записываются вместе', function () {
+    $reservation = Reservation::factory()->noShow()->create(['disputed_at' => now(), 'dispute_reason' => 'picked_up']);
+
+    expect(fn () => DB::table('reservations')->where('id', $reservation->id)->update(['dispute_resolved_at' => now()]))
+        ->toThrow(QueryException::class);
+});
+
+test('открытый спор не может быть разобранным', function () {
+    $reservation = Reservation::factory()->disputed()->create();
+
+    expect(fn () => DB::table('reservations')->where('id', $reservation->id)->update([
+        'dispute_resolved_at' => now(), 'dispute_resolved_by' => User::factory()->admin()->create()->id,
+    ]))->toThrow(QueryException::class);
+});

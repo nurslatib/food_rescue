@@ -33,6 +33,14 @@ class ReservationPolicy
     }
 
     /**
+     * Спор разбирает только админ (правило 9).
+     */
+    public function resolveDispute(User $user): bool
+    {
+        return $user->hasRole(UserRole::Admin);
+    }
+
+    /**
      * Отзыв оставляется только по своей брони. Можно ли сейчас, решает SubmitReview.
      */
     public function review(User $user, Reservation $reservation): bool

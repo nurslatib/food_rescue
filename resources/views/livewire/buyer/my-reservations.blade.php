@@ -78,6 +78,12 @@
                             </span>
                         @endif
 
+                        @if ($reservation->dispute_resolved_at)
+                            <span class="block text-zinc-500" data-test="dispute-resolved-{{ $reservation->id }}">
+                                {{ __('Спор разобран администратором :date: «:status».', ['date' => $reservation->dispute_resolved_at->translatedFormat('j F'), 'status' => $reservation->status->label()]) }}
+                            </span>
+                        @endif
+
                         @if ($reservation->status === \App\Enums\ReservationStatus::Disputed)
                             <span class="block text-zinc-500" data-test="disputed-{{ $reservation->id }}">
                                 {{ __('Спор открыт: «:reason». Разберёт администратор.', ['reason' => $reservation->dispute_reason->label()]) }}

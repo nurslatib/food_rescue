@@ -37,6 +37,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $no_show_at
  * @property CarbonImmutable|null $disputed_at
  * @property DisputeReason|null $dispute_reason
+ * @property CarbonImmutable|null $dispute_resolved_at
+ * @property int|null $dispute_resolved_by
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -65,6 +67,7 @@ class Reservation extends Model
             'cancel_reason_code' => CancelReasonCode::class,
             'no_show_at' => 'datetime',
             'disputed_at' => 'datetime',
+            'dispute_resolved_at' => 'datetime',
             'dispute_reason' => DisputeReason::class,
         ];
     }
@@ -118,7 +121,10 @@ class Reservation extends Model
      */
     public function canDispute(): bool
     {
+        // disputed_at === null: спор по брони открывается один раз. Если админ
+        // вернул бронь в no_show, второй раз спорить нельзя.
         return $this->status === ReservationStatus::NoShow
+            && $this->disputed_at === null
             && $this->no_show_at !== null
             && ! $this->no_show_at->addHours(config('foodrescue.dispute.window_hours'))->isPast();
     }

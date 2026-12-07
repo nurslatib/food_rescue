@@ -39,6 +39,9 @@ class PartnerSeeder extends Seeder
                 'lat' => $lat,
                 'lng' => $lng,
                 'status' => $status,
+                // Метки модерации согласованы со статусом (CHECK в базе).
+                'approved_at' => $status === PartnerStatus::Pending ? null : now()->subMonth(),
+                'suspended_at' => $status === PartnerStatus::Suspended ? now()->subDays(2) : null,
                 'description' => 'Свежая выпечка и блюда дня. Остатки — со скидкой вечером.',
             ]);
         }

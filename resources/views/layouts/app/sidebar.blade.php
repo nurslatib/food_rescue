@@ -37,6 +37,12 @@
                         <flux:sidebar.item icon="chart-bar" :href="route('admin.dashboard')" :current="request()->routeIs('admin.dashboard')" wire:navigate>
                             {{ __('Панель администратора') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="building-storefront" :href="route('admin.partners')" :current="request()->routeIs('admin.partners')" wire:navigate>
+                            {{ __('Заведения') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="scale" :href="route('admin.disputes')" :current="request()->routeIs('admin.disputes')" wire:navigate>
+                            {{ __('Споры') }}
+                        </flux:sidebar.item>
                         @break
                 @endswitch
 

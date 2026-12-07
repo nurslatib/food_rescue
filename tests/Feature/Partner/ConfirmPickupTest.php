@@ -144,6 +144,7 @@ test('после лимита попыток ввод кода блокируе�
 
 test('приостановленное заведение может выдать уже забронированное', function () {
     $this->staff->partner->status = PartnerStatus::Suspended;
+    $this->staff->partner->suspended_at = now();
     $this->staff->partner->save();
 
     Livewire::test(Pickup::class)

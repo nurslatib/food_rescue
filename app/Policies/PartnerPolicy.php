@@ -25,4 +25,12 @@ class PartnerPolicy
     {
         return $user->hasRole(UserRole::Partner) && $user->partner_id === $partner->id;
     }
+
+    /**
+     * Одобрять, отклонять, приостанавливать и возобновлять заведения может только админ.
+     */
+    public function moderate(User $user): bool
+    {
+        return $user->hasRole(UserRole::Admin);
+    }
 }

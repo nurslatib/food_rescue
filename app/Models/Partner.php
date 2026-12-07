@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property float $lng
  * @property string $phone
  * @property PartnerStatus $status
+ * @property CarbonImmutable|null $approved_at
+ * @property CarbonImmutable|null $suspended_at
  * @property int $commission_rate_bp
  * @property string $rating_avg
  * @property int $rating_count
@@ -47,6 +49,8 @@ class Partner extends Model
             'type' => PartnerType::class,
             'district' => District::class,
             'status' => PartnerStatus::class,
+            'approved_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'lat' => 'float',
             'lng' => 'float',
             'commission_rate_bp' => 'integer',

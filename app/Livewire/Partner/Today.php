@@ -82,7 +82,7 @@ class Today extends Component
         $this->authorize('cancelByPartner', $reservation);
 
         $this->validate([
-            'reasonCode' => ['required', Rule::enum(CancelReasonCode::class)],
+            'reasonCode' => ['required', Rule::enum(CancelReasonCode::class)->only(CancelReasonCode::forPartner())],
             'reasonText' => ['nullable', 'string', 'max:200', 'required_if:reasonCode,'.CancelReasonCode::Other->value],
         ], attributes: [
             'reasonCode' => __('причина'),
