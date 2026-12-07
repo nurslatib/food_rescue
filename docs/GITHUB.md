@@ -2,7 +2,7 @@
 
 ## Что проверено перед публикацией
 
-- `git remote -v` пуст: репозиторий пока только локальный, никуда не отправлялся.
+- До первого push репозиторий был только локальным. Remote `origin` — https://github.com/nurslatib/food_rescue (приватный).
 - В истории git **никогда не было** `.env`, `auth.json`, ключей и сертификатов. Проверка шла по всем коммитам всех веток: `git log --all --name-only`. Единственный файл настроек в истории — `.env.example`.
 - В `.env.example` нет настоящих секретов. `APP_KEY` пустой, а `DB_PASSWORD=password` — стандартный пароль локального контейнера Sail, снаружи он недоступен.
 - `.env` указан в `.gitignore`, поэтому `git add .` его не захватит.
@@ -17,12 +17,12 @@
 3. **Настроить вход с вашего компьютера** (один раз, в терминале Ubuntu). Есть два варианта:
    - через GitHub CLI: `gh auth login` → GitHub.com → HTTPS → Login with a web browser;
    - через SSH-ключ: `ssh-keygen -t ed25519`, затем содержимое `~/.ssh/id_ed25519.pub` добавить в GitHub → **Settings → SSH and GPG keys**.
-4. **Указать своё имя и почту для коммитов.** Сейчас коммиты в истории подписаны локальным именем `dev` и адресом вида `…@DataMujahid.localdomain`, их увидят сокомандники. Для новых коммитов удобно взять скрытый адрес GitHub: **Settings → Emails → «Keep my email addresses private»**, адрес вида `12345+login@users.noreply.github.com`:
+4. **Указать своё имя и почту для коммитов.** Удобно взять скрытый адрес GitHub: **Settings → Emails → «Keep my email addresses private»**, адрес вида `<ID>+login@users.noreply.github.com`. ID — число из вашего аккаунта (`gh api user --jq .id`), а не образец `12345`: иначе коммиты не привяжутся к профилю.
    ```bash
    git config user.name "Ваше имя"
-   git config user.email "12345+login@users.noreply.github.com"
+   git config user.email "<ID>+login@users.noreply.github.com"
    ```
-   Старые коммиты останутся с прежней подписью. Переписывать историю ради этого не нужно.
+   До первого push автор во всех коммитах был переписан на `Nursultan <161334458+nurslatib@users.noreply.github.com>`. После публикации историю больше не переписываем: у сокомандников она разойдётся с их копиями.
 5. **Сообщить адрес репозитория** (`https://github.com/<логин>/food-rescue.git` или `git@github.com:<логин>/food-rescue.git`). После этого подключить remote и отправить код:
    ```bash
    git remote add origin <адрес>
