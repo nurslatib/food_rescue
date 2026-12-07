@@ -44,10 +44,10 @@ class OfferPolicy
     }
 
     /**
-     * Снять с продажи можно только офер своего заведения.
-     * Можно ли отменить его прямо сейчас, решает CancelOffer.
+     * Остановить продажу можно только офера своего заведения.
+     * Можно ли сделать это прямо сейчас, решает StopOfferSales.
      */
-    public function cancel(User $user, Offer $offer): bool
+    public function stopSales(User $user, Offer $offer): bool
     {
         return $user->hasRole(UserRole::Partner) && $user->partner_id === $offer->partner_id;
     }

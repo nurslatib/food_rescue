@@ -149,9 +149,9 @@ class Offer extends Model
     }
 
     /**
-     * Снять с продажи можно, пока офер продаётся (или распродан) и окно выдачи не закончилось.
+     * Остановить продажу можно, пока офер продаётся (или распродан) и окно выдачи не закончилось.
      */
-    public function isCancellable(): bool
+    public function canStopSales(): bool
     {
         return in_array($this->status, [OfferStatus::Active, OfferStatus::SoldOut], true)
             && $this->pickup_end->isFuture();

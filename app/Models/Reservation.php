@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\CancelledBy;
+use App\Enums\CancelReasonCode;
 use App\Enums\ReservationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReservationFactory;
@@ -28,6 +30,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable $reserved_at
  * @property CarbonImmutable|null $picked_up_at
  * @property CarbonImmutable|null $cancelled_at
+ * @property CancelledBy|null $cancelled_by
+ * @property CancelReasonCode|null $cancel_reason_code
+ * @property string|null $cancel_reason
  * @property CarbonImmutable|null $no_show_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -53,6 +58,8 @@ class Reservation extends Model
             'reserved_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'cancelled_by' => CancelledBy::class,
+            'cancel_reason_code' => CancelReasonCode::class,
             'no_show_at' => 'datetime',
         ];
     }
@@ -88,12 +95,28 @@ class Reservation extends Model
     }
 
     /**
-     * Покупатель может отменить активную бронь, пока не началось окно выдачи.
+     * Может ли покупатель отменить бронь (правило 6): до начала окна выдачи
+     * ИЛИ в первые cancel_grace_minutes после брони (вдруг ошибся),
+     * но в любом случае не позже конца окна. Нужна загруженная связь offer.
      */
     public function isCancellable(): bool
     {
+        $graceEnds = $this->reserved_at->addMinutes(config('foodrescue.reservation.cancel_grace_minutes'));
+
         return $this->status === ReservationStatus::Reserved
-            && $this->offer->pickup_start->isFuture();
+            && $this->offer->pickup_end->isFuture()
+            && ($this->offer->pickup_start->isFuture() || ! $graceEnds->isPast());
+    }
+
+    /**
+     * Причина отмены заведением для покупателя: подпись кода на его языке
+     * или свой текст заведения для «Другое».
+     */
+    public function cancelReasonText(): ?string
+    {
+        return $this->cancel_reason_code === CancelReasonCode::Other
+            ? $this->cancel_reason
+            : $this->cancel_reason_code?->label();
     }
 
     /**

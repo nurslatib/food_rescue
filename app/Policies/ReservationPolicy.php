@@ -34,6 +34,15 @@ class ReservationPolicy
     }
 
     /**
+     * Отменить бронь с причиной может сотрудник заведения, чей это офер.
+     * Активна ли бронь, проверяет CancelReservationByPartner.
+     */
+    public function cancelByPartner(User $user, Reservation $reservation): bool
+    {
+        return $this->isStaffOfReservationPartner($user, $reservation);
+    }
+
+    /**
      * Телефон покупателя виден заведению только пока бронь активна:
      * после выдачи или отмены у заведения нет причин звонить.
      */

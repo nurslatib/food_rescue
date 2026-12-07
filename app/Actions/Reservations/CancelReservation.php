@@ -2,6 +2,7 @@
 
 namespace App\Actions\Reservations;
 
+use App\Enums\CancelledBy;
 use App\Enums\OfferStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
@@ -10,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Отмена брони покупателем (правило 5). Количество возвращается в офер.
+ * Отмена брони покупателем (правило 6). Количество возвращается в офер:
+ * при отмене покупателем бокс снова можно продать.
  * Что бронь своя, проверяет ReservationPolicy.
  */
 class CancelReservation
@@ -36,6 +38,7 @@ class CancelReservation
 
             $reservation->status = ReservationStatus::Cancelled;
             $reservation->cancelled_at = now();
+            $reservation->cancelled_by = CancelledBy::Buyer;
             $reservation->save();
 
             $offer->quantity_available += $reservation->quantity;

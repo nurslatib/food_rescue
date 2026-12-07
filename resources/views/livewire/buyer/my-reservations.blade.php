@@ -72,6 +72,11 @@
                     <span>
                         {{ $reservation->offer->partner->name }} · {{ $reservation->offer->title }} × {{ $reservation->quantity }}
                         <span class="text-zinc-500">· {{ $reservation->reserved_at->translatedFormat('j F') }}</span>
+                        @if ($reservation->cancelled_by === \App\Enums\CancelledBy::Partner)
+                            <span class="block text-zinc-500" data-test="cancelled-by-partner">
+                                {{ __('Отменено заведением: :reason', ['reason' => $reservation->cancelReasonText()]) }}
+                            </span>
+                        @endif
                     </span>
                     {{-- reserved в истории — срок выдачи прошёл, планировщик ещё не отметил no-show. --}}
                     @if ($reservation->status === \App\Enums\ReservationStatus::Reserved)

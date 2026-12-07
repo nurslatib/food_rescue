@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\CancelledBy;
+use App\Enums\CancelReasonCode;
+use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\Offer;
 use App\Models\Partner;
@@ -82,4 +85,29 @@ test('у ставки комиссии нет значения по умолча
     unset($attributes['commission_rate_bp']);
 
     expect(fn () => DB::table('partners')->insert($attributes))->toThrow(QueryException::class);
+});
+
+test('у отменённой брони известно, кто отменил, у неотменённой — нет', function () {
+    $reservation = Reservation::factory()->create();
+
+    expect(fn () => DB::table('reservations')->where('id', $reservation->id)
+        ->update(['status' => ReservationStatus::Cancelled->value, 'cancelled_at' => now()]))
+        ->toThrow(QueryException::class);
+
+    expect(fn () => Reservation::factory()->create(['cancelled_by' => CancelledBy::Buyer]))
+        ->toThrow(QueryException::class);
+});
+
+test('заведение отменяет только с кодом причины, «Другое» — только с текстом', function () {
+    expect(fn () => Reservation::factory()->cancelled()->create(['cancelled_by' => CancelledBy::Partner]))
+        ->toThrow(QueryException::class);
+
+    expect(fn () => Reservation::factory()->cancelledByPartner(CancelReasonCode::Other)->create())
+        ->toThrow(QueryException::class);
+});
+
+test('у брони в споре есть время и причина спора', function () {
+    expect(fn () => DB::table('reservations')->where('id', Reservation::factory()->noShow()->create()->id)
+        ->update(['status' => 'disputed']))
+        ->toThrow(QueryException::class);
 });

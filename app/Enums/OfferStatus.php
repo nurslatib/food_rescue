@@ -7,6 +7,7 @@ enum OfferStatus: string
     case Active = 'active';
     case SoldOut = 'sold_out';
     case Expired = 'expired';
+    // Продажа остановлена, существующие брони в силе (StopOfferSales).
     case Cancelled = 'cancelled';
 
     public function label(): string
@@ -15,7 +16,7 @@ enum OfferStatus: string
             self::Active => __('В продаже'),
             self::SoldOut => __('Распродано'),
             self::Expired => __('Время вышло'),
-            self::Cancelled => __('Отменено'),
+            self::Cancelled => __('Продажа остановлена'),
         };
     }
 

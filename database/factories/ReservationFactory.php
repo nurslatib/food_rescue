@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\CancelledBy;
+use App\Enums\CancelReasonCode;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
 use App\Models\Reservation;
@@ -56,6 +58,18 @@ class ReservationFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'status' => ReservationStatus::Cancelled,
             'cancelled_at' => now(),
+            'cancelled_by' => CancelledBy::Buyer,
+        ]);
+    }
+
+    public function cancelledByPartner(CancelReasonCode $code = CancelReasonCode::SoldOut, ?string $reason = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ReservationStatus::Cancelled,
+            'cancelled_at' => now(),
+            'cancelled_by' => CancelledBy::Partner,
+            'cancel_reason_code' => $code,
+            'cancel_reason' => $reason,
         ]);
     }
 

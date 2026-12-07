@@ -20,9 +20,9 @@ test('покупатель видит свой код выдачи и истор
         ->assertDontSee('777111');
 });
 
-test('кнопки отмены нет, если окно выдачи уже началось', function () {
+test('кнопки отмены нет, если окно выдачи началось и 10 минут после брони прошли', function () {
     $buyer = User::factory()->create();
-    $reservation = Reservation::factory()->for($buyer)->create();
+    $reservation = Reservation::factory()->for($buyer)->create(['reserved_at' => now()->subMinutes(11)]);
     $reservation->offer->update(['pickup_start' => now()->subMinute()]);
 
     $this->actingAs($buyer)->get(route('reservations.index'))

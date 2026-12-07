@@ -76,7 +76,16 @@
                                         <a href="tel:{{ $reservation->user->phone }}" class="ms-1 underline" data-test="buyer-phone">{{ \App\Support\Phone::format($reservation->user->phone) }}</a>
                                     @endcan
                                 </span>
-                                <flux:badge size="sm" :color="$reservation->status->color()">{{ $reservation->status->label() }}</flux:badge>
+                                <span class="flex items-center gap-2">
+                                    <flux:badge size="sm" :color="$reservation->status->color()">{{ $reservation->status->label() }}</flux:badge>
+                                    @if ($reservation->isActive())
+                                        @can('cancelByPartner', $reservation)
+                                            <flux:button size="xs" variant="ghost" wire:click="startCancel({{ $reservation->id }})" data-test="cancel-reservation-{{ $reservation->id }}">
+                                                {{ __('Отменить') }}
+                                            </flux:button>
+                                        @endcan
+                                    @endif
+                                </span>
                             </li>
                         @endforeach
                     </ul>
@@ -84,16 +93,26 @@
                     <flux:text>{{ __('Броней пока нет.') }}</flux:text>
                 @endif
 
-                @if ($offer->isCancellable())
+                @if ($offer->canStopSales())
+                    @php($activeCount = $offer->reservations->filter->isActive()->count())
+
+                    @if ($activeCount > 0)
+                        <flux:text class="text-xs" data-test="stop-sales-warning-{{ $offer->id }}">
+                            {{ __('Активных броней: :count. После остановки продажи они остаются в силе — выдайте их или отмените с причиной.', ['count' => $activeCount]) }}
+                        </flux:text>
+                    @endif
+
                     <flux:button
                         size="sm"
                         variant="ghost"
-                        icon="x-mark"
-                        wire:click="cancel({{ $offer->id }})"
-                        wire:confirm="{{ __('Снять предложение с продажи? Уже сделанные брони останутся в силе, их нужно будет выдать.') }}"
-                        data-test="cancel-offer-{{ $offer->id }}"
+                        icon="pause"
+                        wire:click="stopSales({{ $offer->id }})"
+                        wire:confirm="{{ $activeCount > 0
+                            ? __('Остановить продажу? Активных броней: :count — они остаются в силе. Выдайте их или отмените с причиной.', ['count' => $activeCount])
+                            : __('Остановить продажу? Новые брони станут невозможны.') }}"
+                        data-test="stop-sales-{{ $offer->id }}"
                     >
-                        {{ __('Снять с продажи') }}
+                        {{ __('Остановить продажу') }}
                     </flux:button>
                 @endif
             </flux:card>
@@ -103,4 +122,33 @@
             </flux:callout>
         @endforelse
     </div>
+
+    {{-- Отмена брони заведением: причина обязательна, покупатель увидит её на своём языке. --}}
+    <flux:modal name="cancel-reservation" class="w-full max-w-md">
+        <form wire:submit="cancelReservation" class="space-y-5">
+            <div>
+                <flux:heading size="lg">{{ __('Отменить бронь') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('Покупатель увидит причину. Для него отмена без последствий.') }}</flux:text>
+            </div>
+
+            <flux:error name="reservation" />
+
+            <flux:radio.group wire:model.live="reasonCode" :label="__('Причина')">
+                @foreach (\App\Enums\CancelReasonCode::options() as $value => $label)
+                    <flux:radio :value="$value" :label="$label" />
+                @endforeach
+            </flux:radio.group>
+
+            @if ($reasonCode === \App\Enums\CancelReasonCode::Other->value)
+                <flux:textarea wire:model="reasonText" :label="__('Текст причины')" rows="2" maxlength="200" />
+            @endif
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">{{ __('Не отменять') }}</flux:button>
+                </flux:modal.close>
+                <flux:button type="submit" variant="danger" data-test="confirm-cancel-reservation">{{ __('Отменить бронь') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
 </div>
