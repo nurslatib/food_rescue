@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Демо-данные для локальной разработки. Запуск: sail artisan migrate:fresh --seed
+     * Демо-данные для локальной разработки. Запуск: sail artisan migrate:fresh --seed --drop-views
      */
     public function run(): void
     {
