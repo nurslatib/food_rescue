@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
  * CREATE OR REPLACE VIEW — PostgreSQL разрешает это, только если имена, порядок
  * и типы колонок совпадают с заготовкой. Поэтому все счётчики и суммы здесь
  * bigint: это тип, который возвращают count() и sum() по integer-колонкам.
+ * Имена удобно задать списком: CREATE OR REPLACE VIEW commission_monthly
+ * (month, partner_id, ...) AS SELECT ... — тогда псевдонимы в SELECT не нужны.
  *
  * Общие правила для запросов:
  * - день события — только (ts AT TIME ZONE 'Asia/Bishkek')::date, а месяц —
