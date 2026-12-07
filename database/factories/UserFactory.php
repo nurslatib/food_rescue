@@ -34,7 +34,6 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'role' => UserRole::Buyer,
             'locale' => Locale::Ru,
-            'no_show_count' => 0,
             'blocked_until' => null,
             'remember_token' => Str::random(10),
         ];
@@ -59,12 +58,11 @@ class UserFactory extends Factory
     }
 
     /**
-     * Покупатель, заблокированный за no-show.
+     * Покупатель, заблокированный админом вручную (автоблокировки нет).
      */
     public function blocked(): static
     {
         return $this->state(fn (array $attributes) => [
-            'no_show_count' => config('foodrescue.no_show.threshold'),
             'blocked_until' => now()->addDays(config('foodrescue.no_show.block_days')),
         ]);
     }
