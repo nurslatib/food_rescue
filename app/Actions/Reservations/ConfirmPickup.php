@@ -40,6 +40,13 @@ class ConfirmPickup
                 ]);
             }
 
+            // Правило 7: выдать можно только активную бронь. Позже — только через спор и админа.
+            if (! $reservation->isActive()) {
+                throw ValidationException::withMessages([
+                    'code' => __('Срок выдачи этой брони истёк. Если заказ выдан, покупатель может открыть спор.'),
+                ]);
+            }
+
             $reservation->status = ReservationStatus::PickedUp;
             $reservation->picked_up_at = now();
             $reservation->commission_amount = self::commission(

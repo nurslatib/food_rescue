@@ -34,6 +34,10 @@
                         <flux:heading size="lg">{{ $reservation->user->name }}</flux:heading>
                         <flux:text class="mt-1">
                             {{ $reservation->offer->title }} × {{ $reservation->quantity }} ·
+                            {{-- Дата нужна, когда код совпал у сегодняшней и завтрашней брони. --}}
+                            @unless ($reservation->offer->pickup_start->isToday())
+                                {{ $reservation->offer->pickup_start->translatedFormat('j F') }},
+                            @endunless
                             {{ $reservation->offer->pickup_start->format('H:i') }}–{{ $reservation->offer->pickup_end->format('H:i') }}
                         </flux:text>
                     </div>

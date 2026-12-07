@@ -58,15 +58,33 @@ class Reservation extends Model
     }
 
     /**
-     * Активные брони: ждут выдачи. Колонка с именем таблицы — чтобы скоуп
-     * работал и в запросах с join к offers.
+     * Активные брони (правило 4): статус reserved и pickup_end + no_show_grace_minutes
+     * ещё не прошло. То же правило для одной брони — isActive() ниже: меняете одно —
+     * меняйте и другое (их согласованность проверяет тест). Статус — с именем таблицы,
+     * чтобы скоуп работал и в запросах с join к offers.
      *
      * @param  Builder<Reservation>  $query
      */
     #[Scope]
     protected function active(Builder $query): void
     {
-        $query->where('reservations.status', ReservationStatus::Reserved);
+        $query->where('reservations.status', ReservationStatus::Reserved)
+            ->whereHas('offer', fn (Builder $offer) => $offer->where(
+                'pickup_end', '>', now()->subMinutes(config('foodrescue.reservation.no_show_grace_minutes')),
+            ));
+    }
+
+    /**
+     * Активна ли бронь: то же правило, что в скоупе active(). Бронь reserved
+     * после этого срока активной не считается, даже если планировщик ещё
+     * не отметил её no_show. Нужна загруженная связь offer.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === ReservationStatus::Reserved
+            && $this->offer->pickup_end
+                ->addMinutes(config('foodrescue.reservation.no_show_grace_minutes'))
+                ->isFuture();
     }
 
     /**

@@ -3,9 +3,9 @@
 namespace App\Livewire\Buyer;
 
 use App\Actions\Reservations\CancelReservation;
-use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -35,7 +35,8 @@ class MyReservations extends Component
     }
 
     /**
-     * Прошлые брони: выданные, отменённые, пропущенные. Последние 30 — для истории хватит.
+     * Прошлые брони: всё, что не активно, — выданные, отменённые, пропущенные
+     * и reserved, срок которых уже прошёл. Последние 30 — для истории хватит.
      *
      * @return Collection<int, Reservation>
      */
@@ -43,7 +44,7 @@ class MyReservations extends Component
     public function past(): Collection
     {
         return Auth::user()->reservations()
-            ->where('status', '!=', ReservationStatus::Reserved)
+            ->whereNot(fn (Builder $query) => $query->active())
             ->with('offer.partner')
             ->latest('reserved_at')
             ->limit(30)

@@ -8,6 +8,7 @@ use App\Models\Offer;
 use App\Models\Partner;
 use App\Models\Reservation;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -94,9 +95,17 @@ test('подтвердить можно только найденную по к�
     expect($this->reservation->refresh()->status)->toBe(ReservationStatus::Reserved);
 });
 
-test('если код совпал у двух оферов заведения, показываются обе брони', function () {
+test('если код совпал у двух оферов заведения, показываются обе брони с именем, офером и окном', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-03 15:00'));
+    $this->reservation->offer->update(['pickup_start' => now()->addHour(), 'pickup_end' => now()->addHours(3)]);
+    // Завтрашний офер: у окна должна быть дата, иначе брони не различить.
     $other = Reservation::factory()
-        ->for(Offer::factory()->for($this->staff->partner))
+        ->for(Offer::factory()->for($this->staff->partner)->create([
+            'title' => 'Завтрашний бокс',
+            'pickup_start' => now()->addDay()->setTime(9, 0),
+            'pickup_end' => now()->addDay()->setTime(11, 0),
+        ]))
+        ->for(User::factory()->state(['name' => 'Бакыт']))
         ->create(['pickup_code' => '123456']);
 
     Livewire::test(Pickup::class)
@@ -104,6 +113,13 @@ test('если код совпал у двух оферов заведения, 
         ->call('find')
         ->assertSet('foundIds', [$this->reservation->id, $other->id])
         ->assertSee('несколько броней')
+        ->assertSee($this->reservation->user->name)
+        ->assertSee($this->reservation->offer->title)
+        ->assertSee('16:00–18:00')
+        ->assertSee('Бакыт')
+        ->assertSee('Завтрашний бокс')
+        ->assertSee('4 декабря')
+        ->assertSee('09:00–11:00')
         ->call('confirm', $other->id);
 
     expect($other->refresh()->status)->toBe(ReservationStatus::PickedUp)

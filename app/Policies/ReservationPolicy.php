@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\User;
@@ -40,7 +39,7 @@ class ReservationPolicy
      */
     public function viewBuyerPhone(User $user, Reservation $reservation): bool
     {
-        return $reservation->status === ReservationStatus::Reserved
+        return $reservation->isActive()
             && $this->isStaffOfReservationPartner($user, $reservation);
     }
 

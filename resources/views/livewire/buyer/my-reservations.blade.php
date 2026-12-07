@@ -73,7 +73,12 @@
                         {{ $reservation->offer->partner->name }} · {{ $reservation->offer->title }} × {{ $reservation->quantity }}
                         <span class="text-zinc-500">· {{ $reservation->reserved_at->translatedFormat('j F') }}</span>
                     </span>
-                    <flux:badge size="sm" :color="$reservation->status->color()">{{ $reservation->status->label() }}</flux:badge>
+                    {{-- reserved в истории — срок выдачи прошёл, планировщик ещё не отметил no-show. --}}
+                    @if ($reservation->status === \App\Enums\ReservationStatus::Reserved)
+                        <flux:badge size="sm" color="red">{{ __('Не получено') }}</flux:badge>
+                    @else
+                        <flux:badge size="sm" :color="$reservation->status->color()">{{ $reservation->status->label() }}</flux:badge>
+                    @endif
                 </li>
             @endforeach
         </ul>

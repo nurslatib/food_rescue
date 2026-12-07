@@ -200,7 +200,7 @@ class OfferSeeder extends Seeder
             'picked_up_at' => $status === ReservationStatus::PickedUp ? $offer->pickup_start->addMinutes(20) : null,
             'cancelled_at' => $status === ReservationStatus::Cancelled ? $reservedAt->addMinutes(10) : null,
             'no_show_at' => $status === ReservationStatus::NoShow
-                ? $offer->pickup_end->addMinutes(config('foodrescue.no_show.grace_minutes'))
+                ? $offer->pickup_end->addMinutes(config('foodrescue.reservation.no_show_grace_minutes'))
                 : null,
         ]);
 

@@ -33,12 +33,14 @@ return [
         'max_quantity_per_reservation' => 2,
         'max_active_reservations' => 3,
         'pickup_code_length' => 6,
+
+        // Бронь считается активной ещё столько минут после конца окна выдачи:
+        // покупатель мог опоздать, а партнёр — не сразу ввести код. Потом бронь
+        // уходит в no-show, и выдать её можно только через спор и админа.
+        'no_show_grace_minutes' => 120,
     ],
 
     'no_show' => [
-        // Через сколько минут после конца окна выдачи бронь считается no-show.
-        'grace_minutes' => 30,
-
         // Столько no-show за window_days дней блокируют покупателя на block_days дней.
         'threshold' => 3,
         'window_days' => 30,
