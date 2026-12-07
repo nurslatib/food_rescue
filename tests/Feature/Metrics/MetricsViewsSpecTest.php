@@ -16,10 +16,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /*
-| Спецификация SQL-представлений (миграция create_metrics_views): небольшой набор
-| данных и числа, которые представления должны на нём вернуть. Пока у представлений
-| заготовки (WHERE false), тесты пропущены. Когда запросы будут написаны, снимите
-| ->skip — тесты проверят их.
+| Спецификация SQL-представлений (колонки — миграция create_metrics_views, запросы —
+| fill_metrics_views): небольшой набор данных и числа, которые представления должны
+| на нём вернуть.
 |
 | Все времена — по Бишкеку (UTC+6). Ловушки набора:
 | - у офера O1 пять броней: JOIN оферов с бронями размножает строки офера,
@@ -39,8 +38,6 @@ use Illuminate\Support\Facades\DB;
 | Перед чтением представлений пояс сессии ставится в UTC, как у Power BI:
 | результат не должен от него зависеть.
 */
-
-const SPEC_PENDING = 'ждёт SQL-запросов представлений (миграция create_metrics_views)';
 
 /**
  * Создаёт набор данных и возвращает участников по именам из комментариев.
@@ -236,7 +233,7 @@ test('metrics_partner_daily', function () {
             'commission' => 3600,             // 12 % от 30 000
         ],
     ]);
-})->skip(SPEC_PENDING);
+});
 
 test('metrics_partner_publish_days', function () {
     $d = metricsSpecDataset();
@@ -247,7 +244,7 @@ test('metrics_partner_publish_days', function () {
         ['partner_id' => $d['a']->id, 'day' => '2026-12-01', 'offers' => 1], // O4 00:10 (в UTC — ещё 30 ноября)
         ['partner_id' => $d['b']->id, 'day' => '2026-11-29', 'offers' => 1], // O5
     ]);
-})->skip(SPEC_PENDING);
+});
 
 test('metrics_buyer_daily_pickups', function () {
     $d = metricsSpecDataset();
@@ -261,7 +258,7 @@ test('metrics_buyer_daily_pickups', function () {
     ])->sortBy(['user_id', 'day'])->values()->all();
 
     expect(metricsSpecRows('metrics_buyer_daily_pickups', ['user_id', 'day']))->toBe($expected);
-})->skip(SPEC_PENDING);
+});
 
 test('commission_monthly', function () {
     $d = metricsSpecDataset();
@@ -303,4 +300,4 @@ test('commission_monthly', function () {
             'gmv_via_dispute' => 30000,       // r7: 2 × 15 000
         ],
     ]);
-})->skip(SPEC_PENDING);
+});

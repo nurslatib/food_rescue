@@ -89,7 +89,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/opt -w /opt \
 
 ### SQL-представления
 
-Метрики и отчёты читают представления `metrics_partner_daily`, `metrics_partner_publish_days`, `metrics_buyer_daily_pickups` и `commission_monthly`. Сейчас это заготовки без строк (миграция `create_metrics_views`, там же описание колонок), поэтому страницы показывают нули. Запросы пишутся отдельной миграцией через `CREATE OR REPLACE VIEW` с теми же колонками и типами. Ожидаемые числа на тестовом наборе — в `tests/Feature/Metrics/MetricsViewsSpecTest.php`: после запросов снимите там `->skip`.
+Метрики и отчёты читают представления `metrics_partner_daily`, `metrics_partner_publish_days`, `metrics_buyer_daily_pickups` и `commission_monthly`. Колонки и типы задаёт миграция `create_metrics_views`, запросы с комментариями к каждой колонке — миграция `fill_metrics_views`. Даты считаются по Бишкеку (`AT TIME ZONE 'Asia/Bishkek'`) и не зависят от пояса сессии, поэтому представления можно читать из Power BI. Ожидаемые числа на тестовом наборе — в `tests/Feature/Metrics/MetricsViewsSpecTest.php`.
 
 ## Планировщик
 
