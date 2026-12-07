@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Бронирование (правило 4 из CLAUDE.md). Роль покупателя проверяет OfferPolicy,
+ * Бронирование (правило 5 из CLAUDE.md). Роль покупателя проверяет OfferPolicy,
  * а здесь — лимиты, блокировка покупателя и остаток.
  */
 class ReserveOffer

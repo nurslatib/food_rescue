@@ -2,13 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Reviews\SubmitReview;
+use App\Enums\CancelledBy;
+use App\Enums\CancelReasonCode;
 use App\Enums\OfferStatus;
 use App\Enums\PartnerStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
 use App\Models\Partner;
 use App\Models\Reservation;
-use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -87,20 +89,18 @@ class OfferSeeder extends Seeder
             'pickup_start' => $now->subDay()->setTime(19, 0),
             'pickup_end' => $now->subDay()->setTime(21, 0),
         ], OfferStatus::Expired);
-        $this->reserve($yesterday, $bakyt, 2, ReservationStatus::PickedUp);
+        $bakytYesterday = $this->reserve($yesterday, $bakyt, 2, ReservationStatus::PickedUp);
+        $aigulYesterday = $this->reserve($yesterday, $aigul, 1, ReservationStatus::PickedUp);
 
-        // Отзыв на выданную бронь и пересчитанный рейтинг заведения.
-        $review = new Review(['rating' => 5, 'comment' => 'Всё свежее, спасибо!']);
-        $review->reservation_id = $pickedUp->id;
-        $review->user_id = $aigul->id;
-        $review->partner_id = $tandyr->id;
-        $review->save();
-        $tandyr->rating_avg = '5.00';
-        $tandyr->rating_count = 1;
-        $tandyr->save();
+        // Три отзыва через тот же Action, что и в приложении: рейтинг пересчитается
+        // сам и будет виден покупателям (он показывается от rating.min_reviews отзывов).
+        $submitReview = app(SubmitReview::class);
+        $submitReview->handle($pickedUp, 5, 'Всё свежее, спасибо!');
+        $submitReview->handle($bakytYesterday, 4, 'Лепёшки ещё тёплые.');
+        $submitReview->handle($aigulYesterday, 5);
 
         // Кофейня: конкретный товар с датой «годен до».
-        $this->offer($coffee, [
+        $cheesecake = $this->offer($coffee, [
             'kind' => 'item',
             'title' => 'Чизкейк «Нью-Йорк», 2 куска',
             'description' => 'Годен до конца сегодняшнего дня.',
@@ -113,6 +113,9 @@ class OfferSeeder extends Seeder
             'pickup_end' => min($now->addHours(3), $now->endOfDay()),
             'best_before' => $now->toDateString(),
         ]);
+        // Бакыт (интерфейс на кыргызском) увидит причину отмены на своём языке.
+        $this->cancelByPartner($this->reserve($cheesecake, $bakyt, 1), CancelReasonCode::SoldOut);
+
         $coffeeExpired = $this->offer($coffee, [
             'title' => 'Сюрприз-бокс к кофе',
             'description' => 'Печенье и маффины.',
@@ -181,8 +184,8 @@ class OfferSeeder extends Seeder
     }
 
     /**
-     * Создаёт бронь и держит остаток офера согласованным: отменённые брони
-     * место не занимают, остальные — занимают. При остатке 0 офер sold_out.
+     * Создаёт бронь и держит остаток офера согласованным: отменённые покупателем
+     * брони место не занимают, остальные — занимают. При остатке 0 офер sold_out.
      */
     private function reserve(Offer $offer, User $user, int $quantity, ReservationStatus $status = ReservationStatus::Reserved): Reservation
     {
@@ -220,5 +223,19 @@ class OfferSeeder extends Seeder
         }
 
         return $reservation;
+    }
+
+    /**
+     * Отмена заведением: количество в офер не возвращается (правило 6),
+     * поэтому бронь сначала создаётся обычной и занимает место.
+     */
+    private function cancelByPartner(Reservation $reservation, CancelReasonCode $code): void
+    {
+        $reservation->forceFill([
+            'status' => ReservationStatus::Cancelled,
+            'cancelled_at' => $reservation->reserved_at->addMinutes(15),
+            'cancelled_by' => CancelledBy::Partner,
+            'cancel_reason_code' => $code,
+        ])->save();
     }
 }

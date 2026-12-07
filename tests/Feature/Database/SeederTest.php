@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CancelledBy;
 use App\Enums\OfferStatus;
 use App\Enums\PartnerStatus;
 use App\Enums\ReservationStatus;
@@ -41,12 +42,20 @@ test('тестовые логины из README работают', function () {
     expect(User::where('phone', '+996555000003')->sole()->isBlocked())->toBeTrue();
 });
 
-test('остаток каждого офера равен общему количеству минус неотменённые брони', function () {
+test('в сидах есть отмена заведением, спор и рейтинг, видимый покупателям', function () {
+    $this->seed();
+
+    expect(Reservation::where('cancelled_by', CancelledBy::Partner)->exists())->toBeTrue()
+        ->and(Partner::where('name', 'Тёплый тандыр')->sole()->showsRating())->toBeTrue();
+});
+
+test('остаток каждого офера равен общему количеству минус брони, кроме отменённых покупателем', function () {
     $this->seed();
 
     Offer::with('reservations')->each(function (Offer $offer) {
+        // Отмена покупателем возвращает количество, отмена заведением — нет (правило 6).
         $taken = $offer->reservations
-            ->where('status', '!=', ReservationStatus::Cancelled)
+            ->reject(fn (Reservation $r) => $r->cancelled_by === CancelledBy::Buyer)
             ->sum('quantity');
 
         expect($offer->quantity_available)->toBe($offer->quantity_total - $taken);

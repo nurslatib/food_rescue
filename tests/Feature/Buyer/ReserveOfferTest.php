@@ -13,7 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
-// Правило 4: бронирование.
+// Правило 5: бронирование.
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-03 15:00'));
