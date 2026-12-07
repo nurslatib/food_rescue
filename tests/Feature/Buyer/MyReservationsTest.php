@@ -52,3 +52,12 @@ test('в шапке у покупателя есть ссылка «Мои бр�
     $this->actingAs(User::factory()->create())->get(route('home'))
         ->assertSee(route('reservations.index'));
 });
+
+test('no-show в истории подписан «Не получено», а не «Не пришёл»', function () {
+    $buyer = User::factory()->create();
+    Reservation::factory()->for($buyer)->noShow()->create();
+
+    $this->actingAs($buyer)->get(route('reservations.index'))
+        ->assertSee('Не получено')
+        ->assertDontSee('Не пришёл');
+});

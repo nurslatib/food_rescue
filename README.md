@@ -103,7 +103,8 @@ sail artisan foodrescue:mark-no-shows # или запустить одну за�
 ## Тесты и стиль кода
 
 ```bash
-sail artisan test     # Pest, на отдельной базе PostgreSQL `testing`
+sail artisan test     # Pest, на отдельной базе PostgreSQL `testing` — полный прогон перед коммитом
+sail artisan test --exclude-group=concurrency --filter=Reserve   # быстрый прогон без тестов гонок
 sail pint             # исправить стиль
 sail pint --test      # только проверить стиль
 ```

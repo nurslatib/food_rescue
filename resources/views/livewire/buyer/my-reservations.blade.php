@@ -114,9 +114,10 @@
                             @endcan
                         @endif
                     </span>
-                    {{-- reserved в истории — срок выдачи прошёл, планировщик ещё не отметил no-show. --}}
+                    {{-- reserved в истории — срок выдачи прошёл, планировщик ещё не отметил no-show.
+                         Подпись та же, что у no_show: для покупателя это одно и то же. --}}
                     @if ($reservation->status === \App\Enums\ReservationStatus::Reserved)
-                        <flux:badge size="sm" color="red">{{ __('Не получено') }}</flux:badge>
+                        <flux:badge size="sm" :color="\App\Enums\ReservationStatus::NoShow->color()">{{ \App\Enums\ReservationStatus::NoShow->label() }}</flux:badge>
                     @else
                         <flux:badge size="sm" :color="$reservation->status->color()">{{ $reservation->status->label() }}</flux:badge>
                     @endif

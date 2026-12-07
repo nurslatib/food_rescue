@@ -14,11 +14,14 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 /*
-| Тесты блокировок открывают второе соединение к базе. Оно не видит данных
-| внутри транзакции RefreshDatabase, поэтому здесь база очищается TRUNCATE.
+| Тесты блокировок и гонок открывают второе соединение к базе. Оно не видит
+| данных внутри транзакции RefreshDatabase, поэтому здесь база очищается TRUNCATE.
+| Группа concurrency: быстрый прогон — `--exclude-group=concurrency`,
+| полный прогон перед коммитом — со всеми тестами.
 */
 pest()->extend(TestCase::class)
     ->use(DatabaseTruncation::class)
+    ->group('concurrency')
     ->in('Concurrency');
 
 /*
