@@ -28,6 +28,9 @@
                         <flux:sidebar.item icon="star" :href="route('partner.reviews')" :current="request()->routeIs('partner.reviews')" wire:navigate>
                             {{ __('Отзывы') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="document-chart-bar" :href="route('partner.report')" :current="request()->routeIs('partner.report')" wire:navigate>
+                            {{ __('Отчёт за месяц') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="ticket" :href="route('reservations.index')" :current="request()->routeIs('reservations.index')" wire:navigate>
                             {{ __('Мои брони') }}
                         </flux:sidebar.item>
@@ -35,7 +38,7 @@
 
                     @case(\App\Enums\UserRole::Admin)
                         <flux:sidebar.item icon="chart-bar" :href="route('admin.dashboard')" :current="request()->routeIs('admin.dashboard')" wire:navigate>
-                            {{ __('Панель администратора') }}
+                            {{ __('Метрики') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="building-storefront" :href="route('admin.partners')" :current="request()->routeIs('admin.partners')" wire:navigate>
                             {{ __('Заведения') }}
@@ -45,6 +48,9 @@
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="users" :href="route('admin.users')" :current="request()->routeIs('admin.users')" wire:navigate>
                             {{ __('Пользователи') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="banknotes" :href="route('admin.commission')" :current="request()->routeIs('admin.commission')" wire:navigate>
+                            {{ __('Комиссия') }}
                         </flux:sidebar.item>
                         @break
                 @endswitch

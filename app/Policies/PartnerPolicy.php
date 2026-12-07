@@ -33,4 +33,12 @@ class PartnerPolicy
     {
         return $user->hasRole(UserRole::Admin);
     }
+
+    /**
+     * Отчёт по комиссии всех заведений и метрики видит только админ.
+     */
+    public function viewReports(User $user): bool
+    {
+        return $user->hasRole(UserRole::Admin);
+    }
 }

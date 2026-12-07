@@ -61,6 +61,18 @@ class Money
     }
 
     /**
+     * Сумма для CSV: 123450 → «1234,50». Всегда два знака после запятой
+     * и без пробелов — так русский Excel распознаёт ячейку как число.
+     */
+    public static function forCsv(int $tyiyn): string
+    {
+        $sign = $tyiyn < 0 ? '-' : '';
+        $tyiyn = abs($tyiyn);
+
+        return $sign.intdiv($tyiyn, 100).','.str_pad((string) ($tyiyn % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * 1250 → «1 250». Разделитель — неразрывный пробел, чтобы сумма не переносилась.
      */
     private static function groupThousands(int $number): string

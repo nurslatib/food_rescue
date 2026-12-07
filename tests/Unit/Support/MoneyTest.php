@@ -39,3 +39,12 @@ test('parse возвращает null для мусора', function (?string $i
 test('toInput и parse — взаимно обратные', function (int $tyiyn) {
     expect(Money::parse(Money::toInput($tyiyn)))->toBe($tyiyn);
 })->with([0, 5, 15000, 15050, 125075]);
+
+test('сумма для CSV — всегда два знака после запятой и без пробелов', function (int $tyiyn, string $expected) {
+    expect(Money::forCsv($tyiyn))->toBe($expected);
+})->with([
+    [123450, '1234,50'],
+    [100000, '1000,00'],
+    [5, '0,05'],
+    [0, '0,00'],
+]);
