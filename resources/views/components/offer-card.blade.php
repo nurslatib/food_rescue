@@ -4,7 +4,7 @@
 <a href="{{ route('offers.show', $offer) }}" wire:navigate {{ $attributes->class('block rounded-xl border border-zinc-200 p-4 transition hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500') }}>
     <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-            <flux:text class="truncate text-xs">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }}</flux:text>
+            <flux:text class="truncate text-xs">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }} <x-partner-rating :partner="$offer->partner" class="ms-1" /></flux:text>
             <flux:heading size="lg" class="mt-1">{{ $offer->title }}</flux:heading>
         </div>
         <flux:badge color="green" size="sm">−{{ $offer->discountPercent() }}%</flux:badge>

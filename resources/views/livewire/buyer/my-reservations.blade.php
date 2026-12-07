@@ -84,6 +84,18 @@
                             </span>
                         @endif
 
+                        @if ($reservation->review)
+                            <span class="block text-zinc-500" data-test="my-review-{{ $reservation->id }}">
+                                {{ __('Ваша оценка: :rating из 5', ['rating' => $reservation->review->rating]) }}
+                            </span>
+                        @elseif ($reservation->canReview())
+                            @can('review', $reservation)
+                                <flux:button size="xs" icon="star" class="mt-1" wire:click="startReview({{ $reservation->id }})" data-test="review-{{ $reservation->id }}">
+                                    {{ __('Оставить отзыв') }}
+                                </flux:button>
+                            @endcan
+                        @endif
+
                         {{-- Спор по no-show: две кнопки, без комментария (правило 9). --}}
                         @if ($reservation->canDispute())
                             @can('dispute', $reservation)
@@ -112,4 +124,31 @@
             @endforeach
         </ul>
     @endif
+
+    {{-- Отзыв: оценку видят покупатели (средней), комментарий — только заведение и без вашего имени. --}}
+    <flux:modal name="review" class="w-full max-w-md">
+        <form wire:submit="submitReview" class="space-y-5">
+            <div>
+                <flux:heading size="lg">{{ __('Отзыв о заведении') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('Комментарий увидит только заведение, без вашего имени.') }}</flux:text>
+            </div>
+
+            <flux:error name="rating" />
+
+            <flux:radio.group wire:model="rating" :label="__('Оценка')" variant="segmented">
+                @foreach (range(1, 5) as $value)
+                    <flux:radio :value="$value" :label="$value.' ★'" />
+                @endforeach
+            </flux:radio.group>
+
+            <flux:textarea wire:model="comment" :label="__('Комментарий')" rows="3" maxlength="1000" />
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">{{ __('Не сейчас') }}</flux:button>
+                </flux:modal.close>
+                <flux:button type="submit" variant="primary" data-test="submit-review">{{ __('Отправить') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
 </div>

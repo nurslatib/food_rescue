@@ -81,6 +81,24 @@ class Partner extends Model
         return $this->hasMany(Review::class);
     }
 
+    /**
+     * Рейтинг показываем покупателям только от rating.min_reviews отзывов:
+     * одна-две оценки ничего не говорят о заведении.
+     */
+    public function showsRating(): bool
+    {
+        return $this->rating_count >= config('foodrescue.rating.min_reviews');
+    }
+
+    /**
+     * «4,7» — средняя оценка с одним знаком после запятой. float здесь только
+     * для вывода оценки, к деньгам он отношения не имеет.
+     */
+    public function ratingLabel(): string
+    {
+        return number_format((float) $this->rating_avg, 1, ',', '');
+    }
+
     public function isActive(): bool
     {
         return $this->status === PartnerStatus::Active;

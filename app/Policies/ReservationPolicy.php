@@ -33,6 +33,14 @@ class ReservationPolicy
     }
 
     /**
+     * Отзыв оставляется только по своей брони. Можно ли сейчас, решает SubmitReview.
+     */
+    public function review(User $user, Reservation $reservation): bool
+    {
+        return $user->id === $reservation->user_id;
+    }
+
+    /**
      * Подтвердить выдачу может только сотрудник заведения, чей это офер.
      * Приостановленное заведение тоже выдаёт: покупатель уже забронировал.
      */

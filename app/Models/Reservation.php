@@ -124,6 +124,18 @@ class Reservation extends Model
     }
 
     /**
+     * Можно ли оставить отзыв (правило 10): выданная бронь, отзыва ещё нет,
+     * с выдачи прошло не больше review.window_hours. Нужна загруженная связь review.
+     */
+    public function canReview(): bool
+    {
+        return $this->status === ReservationStatus::PickedUp
+            && $this->picked_up_at !== null
+            && $this->review === null
+            && ! $this->picked_up_at->addHours(config('foodrescue.review.window_hours'))->isPast();
+    }
+
+    /**
      * Причина отмены заведением для покупателя: подпись кода на его языке
      * или свой текст заведения для «Другое».
      */

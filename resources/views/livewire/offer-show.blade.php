@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-xl">
     <flux:link :href="route('home')" wire:navigate class="text-sm">← {{ __('Все предложения') }}</flux:link>
 
-    <flux:text class="mt-4">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }}</flux:text>
+    <flux:text class="mt-4">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }} <x-partner-rating :partner="$offer->partner" class="ms-1" /></flux:text>
     <flux:heading size="xl" level="1" class="mt-1">{{ $offer->title }}</flux:heading>
 
     <div class="mt-4 flex items-baseline gap-3">

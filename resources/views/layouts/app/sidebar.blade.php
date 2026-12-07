@@ -25,6 +25,9 @@
                         <flux:sidebar.item icon="qr-code" :href="route('partner.pickup')" :current="request()->routeIs('partner.pickup')" wire:navigate>
                             {{ __('Выдача') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="star" :href="route('partner.reviews')" :current="request()->routeIs('partner.reviews')" wire:navigate>
+                            {{ __('Отзывы') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="ticket" :href="route('reservations.index')" :current="request()->routeIs('reservations.index')" wire:navigate>
                             {{ __('Мои брони') }}
                         </flux:sidebar.item>
