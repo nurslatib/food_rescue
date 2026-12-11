@@ -256,6 +256,10 @@ class CreateOffer extends Component
             'pickup_from' => ['required', 'date_format:H:i'],
             'pickup_to' => ['required', 'date_format:H:i'],
             'best_before' => ['nullable', 'required_if:kind,item', 'date_format:Y-m-d'],
+        ], [
+            // Одно понятное сообщение вместо общего «поле обязательно, когда вид — item».
+            'product_id.required_if' => __('Выберите товар из каталога.'),
+            'product_id.integer' => __('Выберите товар из каталога.'),
         ]);
 
         $day = $this->pickup_day === 'tomorrow' ? today()->addDay() : today();

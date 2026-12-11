@@ -229,6 +229,36 @@ test('«Повторить вчерашний»: если обычная цен�
     expect(Offer::count())->toBe(1);
 });
 
+test('выбор товара в форме: первая опция пустая, выбранный товар публикуется', function () {
+    Livewire::test(CreateOffer::class)
+        ->set('kind', 'item')
+        ->assertSeeHtml('data-test="product-option-empty"')
+        ->assertDontSeeHtml('class="placeholder"')
+        ->set('product_id', $this->product->id)
+        ->assertSet('title', 'Торт «Медовик»')
+        ->set('price', '600')
+        ->set('best_before', today()->toDateString())
+        ->call('publish')
+        ->assertHasNoErrors();
+
+    expect(Offer::sole()->product_id)->toBe($this->product->id);
+});
+
+test('без выбранного товара — одна ошибка «Выберите товар из каталога.»', function () {
+    $component = Livewire::test(CreateOffer::class)
+        ->set('kind', 'item')
+        ->set('product_id', '')
+        ->set('original_price', '1200')
+        ->set('price', '600')
+        ->set('best_before', today()->toDateString())
+        ->call('publish')
+        ->assertHasErrors(['product_id']);
+
+    expect($component->errors()->get('product_id'))->toBe(['Выберите товар из каталога.'])
+        ->and($component->errors()->count())->toBe(1)
+        ->and(Offer::count())->toBe(0);
+});
+
 test('«Повторить вчерашний» недоступен, если товар в архиве или офер без каталога', function () {
     $fromArchived = Offer::factory()->fromProduct($this->product)->create([
         'pickup_start' => CarbonImmutable::parse('2026-12-02 19:00'),

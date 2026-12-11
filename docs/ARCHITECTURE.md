@@ -113,7 +113,7 @@ GET /offers/7 → routes/web.php → OfferShow::mount → OfferPolicy::view → 
 | `app/Actions/` | Бизнес-операции, по папкам: `Offers` (опубликовать, остановить продажу, истечь), `Reservations` (бронь, отмена, выдача, неявки, спор), `Partners` (заявка, модерация), `Products` (каталог: сохранить, архив, обработка фото), `Reviews`, `Users` (блокировка, сброс пароля), `Fortify` (регистрация из стартового набора). |
 | `app/Livewire/` | Экраны. `Feed`, `OfferShow` — публичные; `Buyer/` — «Мои брони»; `Partner/` — кабинет заведения (в том числе `Products` и `ProductForm` — «Мои товары»); `Admin/` — админка; `Settings/` — профиль. `Concerns/RateLimitsActions.php` — общий трейт. |
 | `resources/views/livewire/` | Blade-шаблоны этих экранов, по тем же именам. |
-| `resources/views/components/` | Общие куски шаблонов: `offer-card` (карточка в ленте), `buyer-background` (видео-фон покупателя). |
+| `resources/views/components/` | Общие куски шаблонов: `offer-card` (карточка в ленте). |
 | `app/Models/` | Модели `User`, `Partner`, `Product`, `Offer`, `Reservation`, `Review`: связи, приведение типов, скоупы (`Offer::visibleToBuyers`, `Reservation::active`). |
 | `app/Enums/` | Статусы и роли: `OfferStatus`, `ReservationStatus`, `PartnerStatus`, `UserRole`, `CancelReasonCode`, `DisputeOutcome`… У каждого — `label()` с переводом. |
 | `app/Policies/` | Права доступа: `OfferPolicy`, `ReservationPolicy`, `PartnerPolicy`, `ProductPolicy`, `UserPolicy`. |
@@ -124,7 +124,6 @@ GET /offers/7 → routes/web.php → OfferShow::mount → OfferPolicy::view → 
 | `database/migrations/` | Схема базы по шагам, 21 файл. Последние две — каталог товаров и поля фото у оферов. |
 | `database/factories/`, `database/seeders/` | Фабрики для тестов, демо-данные для показа. `CatalogSeeder` — товары «Тёплого тандыра», `DemoOffersSeeder` — 5 оферов на сегодня от текущего времени (можно запускать отдельно). |
 | `public/images/defaults/` | 6 SVG-картинок по типу заведения — когда у офера нет фото. |
-| `public/media/` | Видео-фон и постеры: вертикальные и горизонтальные. |
 | `storage/app/public/products/` | Загруженные фото товаров (WebP). Доступны через ссылку `public/storage` (`storage:link`). |
 | `lang/ru/`, `lang/ky.json` | Переводы. Ключ — русская фраза, `ky.json` — кыргызский. |
 | `tests/Feature/` | Тесты по разделам: `Buyer`, `Partner`, `Admin`, `Catalog`, `Database`, `Metrics`, `Scheduler`… |
@@ -289,11 +288,9 @@ erDiagram
 
 Фото с телефона нельзя показывать как есть: оно весит мегабайты, может лежать «на боку» (поворот записан в EXIF) и содержит GPS — где снимали. `ProcessProductPhoto` (пакет Intervention Image 4, драйвер GD) поворачивает картинку по EXIF, уменьшает до 1200 px и 400 px (миниатюра для ленты) и сохраняет в WebP — метаданные в файл не попадают. Перед разбором проверяем разрешение (не больше 50 Мп), чтобы огромный файл не съел память. Имена файлов случайные: по ним нельзя угадать чужие. Все числа — в `config/foodrescue.php`, раздел `media`. Тесты собирают настоящий JPEG с EXIF-поворотом и GPS и проверяют результат.
 
-### Картинки по умолчанию и видео-фон
+### Картинки по умолчанию
 
 Если фото нет (и всегда у сюрприз-бокса), показывается SVG по типу заведения из `public/images/defaults`. Цвет и путь к картинке заданы в одном месте — `PartnerType::color()` и `defaultImageUrl()`. В ленте — миниатюра с `loading="lazy"` (грузится, только когда видна), у каждой картинки есть `alt`.
-
-Видео-фон (`<x-buyer-background>`) — только у покупателя и на страницах входа. Скрипт через `matchMedia` выбирает одно видео по ориентации экрана, второе не скачивается. При «уменьшить движение» или экономии трафика остаётся только постер. Фон лежит под контентом и не ловит клики; поверх — затемнение, контент — на полупрозрачных панелях. Контраст текста проверяли по худшему случаю — белому кадру.
 
 ### Тонкие компоненты, логика в Actions
 

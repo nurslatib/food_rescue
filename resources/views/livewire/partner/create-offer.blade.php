@@ -38,7 +38,10 @@
                     </x-slot>
                 </flux:callout>
             @else
-                <flux:select wire:model.live="product_id" :label="__('Товар из каталога')" :placeholder="__('Выберите товар')" data-test="product-select">
+                {{-- Пустая опция — обычная, а не placeholder Flux: тот рисуется с атрибутом selected,
+                     и после перерисовки Livewire браузер мог снова показать его вместо выбранного товара. --}}
+                <flux:select wire:model.live="product_id" :label="__('Товар из каталога')" data-test="product-select">
+                    <flux:select.option value="" data-test="product-option-empty">{{ __('Выберите товар') }}</flux:select.option>
                     @foreach ($this->productOptions as $product)
                         <flux:select.option :value="$product->id">{{ $product->name }}</flux:select.option>
                     @endforeach
