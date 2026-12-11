@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Магазин">
+  <!-- Картинка по умолчанию для типа «grocery»: цвет PartnerType::color() (оттенок 600), иконка рисуется линиями. -->
+  <rect width="400" height="300" fill="#65a30d"/>
+  <circle cx="200" cy="155" r="110" fill="#ffffff" fill-opacity="0.12"/>
+  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M115 140h170l-20 85H135z"/>
+    <path d="M150 140l30-55M250 140l-30-55"/>
+    <path d="M170 160v45M200 160v45M230 160v45"/>
+  </g>
+</svg>

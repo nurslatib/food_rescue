@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Пекарня">
+  <!-- Картинка по умолчанию для типа «bakery»: цвет PartnerType::color() (оттенок 600), иконка рисуется линиями. -->
+  <rect width="400" height="300" fill="#d97706"/>
+  <circle cx="200" cy="155" r="110" fill="#ffffff" fill-opacity="0.12"/>
+  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 185c0-45 36-80 80-80s80 35 80 80c0 12-8 20-20 20H140c-12 0-20-8-20-20z"/>
+    <path d="M165 125l-15 30M205 118l-15 32M245 125l-15 30"/>
+  </g>
+</svg>

@@ -1,6 +1,16 @@
 <div class="mx-auto max-w-xl">
     <flux:link :href="route('home')" wire:navigate class="text-sm">← {{ __('Все предложения') }}</flux:link>
 
+    {{-- Полное фото (до 1200 px) или картинка по типу заведения. --}}
+    <img
+        src="{{ $offer->imageUrl() }}"
+        alt="{{ $offer->imageAlt() }}"
+        width="1200"
+        height="900"
+        class="mt-4 aspect-4/3 w-full rounded-xl object-cover"
+        data-test="offer-image"
+    >
+
     <flux:text class="mt-4">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }} <x-partner-rating :partner="$offer->partner" class="ms-1" /></flux:text>
     <flux:heading size="xl" level="1" class="mt-1">{{ $offer->title }}</flux:heading>
 
