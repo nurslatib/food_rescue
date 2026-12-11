@@ -5,6 +5,7 @@ use App\Enums\OfferKind;
 use App\Enums\OfferStatus;
 use App\Models\Offer;
 use App\Models\Partner;
+use App\Models\Product;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 
@@ -16,7 +17,7 @@ beforeEach(function () {
     $this->partner = Partner::factory()->create();
 });
 
-function publishOffer(Partner $partner, array $overrides = []): Offer
+function publishOffer(Partner $partner, array $overrides = [], ?Product $product = null): Offer
 {
     return app(PublishOffer::class)->handle($partner, array_merge([
         'kind' => OfferKind::SurpriseBox,
@@ -28,7 +29,15 @@ function publishOffer(Partner $partner, array $overrides = []): Offer
         'pickup_start' => now()->addHour(),
         'pickup_end' => now()->addHours(3),
         'best_before' => null,
-    ], $overrides));
+    ], $overrides), $product);
+}
+
+/**
+ * Офер-товар публикуется только из товара каталога (своего заведения).
+ */
+function publishItem(Partner $partner, array $overrides = []): Offer
+{
+    return publishOffer($partner, ['kind' => OfferKind::Item, ...$overrides], Product::factory()->for($partner)->create());
 }
 
 test('публикует активный офер с полным остатком', function () {
@@ -97,19 +106,17 @@ test('окно, которое уже идёт, можно опубликова�
 });
 
 test('товар с истёкшим сроком годности не публикуется', function () {
-    expectValidationError(fn () => publishOffer($this->partner, [
-        'kind' => OfferKind::Item,
+    expectValidationError(fn () => publishItem($this->partner, [
         'best_before' => today()->subDay(),
     ]), 'best_before');
 });
 
 test('товар без срока годности не публикуется', function () {
-    expectValidationError(fn () => publishOffer($this->partner, ['kind' => OfferKind::Item]), 'best_before');
+    expectValidationError(fn () => publishItem($this->partner), 'best_before');
 });
 
 test('окно выдачи товара не выходит за конец дня срока годности', function () {
-    expectValidationError(fn () => publishOffer($this->partner, [
-        'kind' => OfferKind::Item,
+    expectValidationError(fn () => publishItem($this->partner, [
         'best_before' => today(),
         'pickup_start' => today()->setTime(23, 0),
         'pickup_end' => today()->addDay()->setTime(1, 0),
@@ -117,8 +124,7 @@ test('окно выдачи товара не выходит за конец д�
 });
 
 test('товар, годный сегодня, можно забрать до конца дня', function () {
-    $offer = publishOffer($this->partner, [
-        'kind' => OfferKind::Item,
+    $offer = publishItem($this->partner, [
         'best_before' => today(),
         'pickup_start' => today()->setTime(22, 0),
         'pickup_end' => today()->endOfDay(),
