@@ -7,7 +7,9 @@ use App\Actions\Reservations\OpenDispute;
 use App\Actions\Reviews\SubmitReview;
 use App\Enums\DisputeReason;
 use App\Models\Reservation;
+use App\Queries\BuyerSavings;
 use Flux\Flux;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -16,11 +18,14 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Title('Мои брони')]
-#[Layout('layouts::public')]
+#[Layout('layouts::buyer')]
 class MyReservations extends Component
 {
+    use WithPagination;
+
     // Бронь, по которой пишем отзыв. #[Locked]: id выбирает сервер в startReview()
     // после проверки прав, клиент его подменить не может.
     #[Locked]
@@ -49,19 +54,31 @@ class MyReservations extends Component
 
     /**
      * Прошлые брони: всё, что не активно, — выданные, отменённые, пропущенные
-     * и reserved, срок которых уже прошёл. Последние 30 — для истории хватит.
+     * и reserved, срок которых уже прошёл. По 20 на страницу; id — второй ключ,
+     * чтобы порядок не прыгал между страницами.
      *
-     * @return Collection<int, Reservation>
+     * @return LengthAwarePaginator<int, Reservation>
      */
     #[Computed]
-    public function past(): Collection
+    public function past(): LengthAwarePaginator
     {
         return Auth::user()->reservations()
             ->whereNot(fn (Builder $query) => $query->active())
             ->with(['offer.partner', 'review'])
             ->latest('reserved_at')
-            ->limit(30)
-            ->get();
+            ->latest('id')
+            ->paginate(20);
+    }
+
+    /**
+     * «Вы спасли N боксов и сэкономили X сом».
+     *
+     * @return array{boxes: int, saved: int}
+     */
+    #[Computed]
+    public function savings(): array
+    {
+        return BuyerSavings::for(Auth::user());
     }
 
     public function cancel(int $reservationId, CancelReservation $cancelReservation): void

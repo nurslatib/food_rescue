@@ -17,4 +17,12 @@ enum Locale: string
             self::Ky => __('Кыргызча'),
         };
     }
+
+    /**
+     * Короткая подпись для переключателя в шапке покупателя: RU, KY.
+     */
+    public function shortLabel(): string
+    {
+        return strtoupper($this->value);
+    }
 }

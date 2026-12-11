@@ -1,11 +1,22 @@
-{{-- Публичный layout для гостей и покупателей: шапка сверху, без боковой панели (mobile-first). --}}
+{{-- Публичный layout для гостей и покупателей: шапка сверху, без боковой панели (mobile-first).
+     $buyerVideo: видео-фон покупателя. Выключен у заявки на подключение заведения —
+     это раздел заведения, хотя страница и живёт в этом layout'е.
+     Слои без отрицательного z-index: видео z-0, контент z-10, шапка z-20. --}}
+@php($buyerVideo ??= true)
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:header container class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body @class(['min-h-screen', 'bg-white dark:bg-zinc-800' => ! $buyerVideo, 'bg-fr-bg' => $buyerVideo])>
+        @if ($buyerVideo)
+            <x-buyer.video-background />
+        @endif
+
+        <flux:header container @class([
+            'border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900' => ! $buyerVideo,
+            'relative z-20 border-b border-white/10 bg-zinc-950/75 backdrop-blur-md' => $buyerVideo,
+        ])>
             <x-app-logo href="{{ route('home') }}" wire:navigate />
 
             <flux:spacer />
@@ -49,8 +60,15 @@
             @endauth
         </flux:header>
 
-        <flux:main container>
-            {{ $slot }}
+        <flux:main container @class(['relative z-10' => $buyerVideo])>
+            @if ($buyerVideo)
+                {{-- Плотная панель под контентом: текст читается на любом кадре видео. --}}
+                <div class="rounded-2xl bg-zinc-950/75 p-4 backdrop-blur-md sm:p-6">
+                    {{ $slot }}
+                </div>
+            @else
+                {{ $slot }}
+            @endif
         </flux:main>
 
         @persist('toast')

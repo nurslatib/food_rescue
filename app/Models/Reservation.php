@@ -7,6 +7,7 @@ use App\Enums\CancelReasonCode;
 use App\Enums\DisputeReason;
 use App\Enums\ReservationStatus;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -103,17 +104,49 @@ class Reservation extends Model
     }
 
     /**
-     * Может ли покупатель отменить бронь (правило 6): до начала окна выдачи
-     * ИЛИ в первые cancel_grace_minutes после брони (вдруг ошибся),
-     * но в любом случае не позже конца окна. Нужна загруженная связь offer.
+     * До какого момента покупатель может отменить бронь (правило 6): до начала окна
+     * выдачи ИЛИ в первые cancel_grace_minutes после брони (вдруг ошибся), но не позже
+     * конца окна: min(max(pickup_start, reserved_at + 10 мин), pickup_end).
+     * Статическая версия — для брони, которой ещё нет (строка «Отменить можно до…»
+     * на странице предложения): одно правило — одно место.
+     */
+    public static function cancelDeadline(Offer $offer, CarbonInterface $reservedAt): CarbonImmutable
+    {
+        $graceEnds = CarbonImmutable::instance($reservedAt)->addMinutes(config('foodrescue.reservation.cancel_grace_minutes'));
+
+        return $offer->pickup_start->max($graceEnds)->min($offer->pickup_end);
+    }
+
+    /**
+     * Срок отмены этой брони; null — бронь уже не reserved, отменять нечего.
+     * Нужна загруженная связь offer.
+     */
+    public function cancellableUntil(): ?CarbonImmutable
+    {
+        if ($this->status !== ReservationStatus::Reserved) {
+            return null;
+        }
+
+        return self::cancelDeadline($this->offer, $this->reserved_at);
+    }
+
+    /**
+     * Можно ли отменить сейчас. Строгость границ та же, что была всегда:
+     * начало и конец окна — строго «до», а «первые 10 минут после брони» —
+     * включительно (ровно на 10-й минуте ещё можно).
      */
     public function isCancellable(): bool
     {
+        $until = $this->cancellableUntil();
+
+        if ($until === null) {
+            return false;
+        }
+
         $graceEnds = $this->reserved_at->addMinutes(config('foodrescue.reservation.cancel_grace_minutes'));
 
-        return $this->status === ReservationStatus::Reserved
-            && $this->offer->pickup_end->isFuture()
-            && ($this->offer->pickup_start->isFuture() || ! $graceEnds->isPast());
+        return now()->lessThan($until)
+            || (now()->equalTo($until) && $until->equalTo($graceEnds) && $until->lessThan($this->offer->pickup_end));
     }
 
     /**

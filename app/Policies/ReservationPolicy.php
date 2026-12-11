@@ -17,11 +17,14 @@ class ReservationPolicy
     }
 
     /**
-     * Отменить можно только свою бронь. Можно ли отменить её сейчас, решает CancelReservation.
+     * Отменить можно только свою бронь и только пока не прошёл срок отмены
+     * (Reservation::cancellableUntil). По этой же проверке «Мои брони» показывают
+     * кнопку. CancelReservation повторяет проверку срока под блокировкой строки.
      */
     public function cancel(User $user, Reservation $reservation): bool
     {
-        return $user->id === $reservation->user_id;
+        return $user->id === $reservation->user_id
+            && $reservation->isCancellable();
     }
 
     /**

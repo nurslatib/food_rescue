@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Пекарня">
+  <!-- Картинка по умолчанию для типа «bakery»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#F2C27B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 135v-20c0-30 22-50 50-50s50 20 50 50v20H150z"/><path d="M180 82l-6 18M200 78l-4 20M220 82l-6 18"/>
+  </g>
+</svg>

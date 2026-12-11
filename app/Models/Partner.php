@@ -80,6 +80,16 @@ class Partner extends Model
     }
 
     /**
+     * Каталог товаров заведения.
+     *
+     * @return HasMany<Product, $this>
+     */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    /**
      * @return HasMany<Review, $this>
      */
     public function reviews(): HasMany
@@ -103,6 +113,30 @@ class Partner extends Model
     public function ratingLabel(): string
     {
         return number_format((float) $this->rating_avg, 1, ',', '');
+    }
+
+    /**
+     * Маршрут в приложении 2GIS. Формат взят из справки 2GIS
+     * (https://help.2gis.com/question/developers-launching-2gis-navigation-using-deeplink):
+     * dgis://2gis.ru/routeSearch/rsType/<тип>/to/<долгота>,<широта>.
+     * Работает только с установленным приложением, веб-варианта в справке нет,
+     * поэтому ссылку показываем на телефонах.
+     */
+    public function twoGisRouteUrl(): string
+    {
+        return sprintf('dgis://2gis.ru/routeSearch/rsType/pedestrian/to/%F,%F', $this->lng, $this->lat);
+    }
+
+    /**
+     * Точка заведения на openstreetmap.org (mlat/mlon ставят маркер) — для компьютера,
+     * где приложения 2GIS нет. Это карта с отметкой, а не построенный маршрут.
+     */
+    public function osmUrl(): string
+    {
+        $lat = sprintf('%F', $this->lat);
+        $lng = sprintf('%F', $this->lng);
+
+        return "https://www.openstreetmap.org/?mlat={$lat}&mlon={$lng}#map=17/{$lat}/{$lng}";
     }
 
     public function isActive(): bool

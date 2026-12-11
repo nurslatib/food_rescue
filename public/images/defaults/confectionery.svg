@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Кондитерская">
+  <!-- Картинка по умолчанию для типа «confectionery»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#F0A3BF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M155 150h90v-35h-90z"/><path d="M168 115V97h64v18"/><path d="M200 97V75"/><circle cx="200" cy="68" r="4"/>
+  </g>
+</svg>

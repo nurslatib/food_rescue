@@ -23,6 +23,35 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
+    /* Тема покупателя (layouts::buyer). Префикс fr-, чтобы не пересекаться с Flux.
+       Цвет — только как сигнал: brand — действия и выбранное, price — цена,
+       urgent — «Осталось N», «Не пришли» и отмена. */
+    --font-manrope: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    --color-fr-bg: #14120F;
+    --color-fr-surface: #1F1B17;
+    --color-fr-surface-2: #2A251F;
+    --color-fr-line: #3A332B;
+    --color-fr-ink: #F5EFE6;
+    --color-fr-ink-2: #D6CCBE;
+    --color-fr-muted: #A89C8C;
+    --color-fr-brand: #34B37A;
+    --color-fr-brand-hover: #49C48B;
+    --color-fr-on-brand: #0E1A13;
+    --color-fr-brand-soft: #173A2A;
+    --color-fr-brand-soft-ink: #6FD3A3;
+    --color-fr-price: #F5A524;
+    --color-fr-discount-bg: #3D2614;
+    --color-fr-discount-ink: #FFB47A;
+    --color-fr-urgent-bg: #3D1A16;
+    --color-fr-urgent-ink: #FF8A7A;
+    --color-fr-urgent-line: #5A2A24;
+    --color-fr-neutral-bg: #2E2924;
+    --color-fr-warning-bg: #3A2E12;
+    --color-fr-warning-ink: #F5C15C;
+    --color-fr-code-bg: #13241C;
+    --color-fr-code-line: #2F7A57;
+
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
@@ -64,3 +93,118 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Видео-фон покупателя — декорация: никаких системных кнопок play и контролов,
+   в том числе на iPhone в режиме энергосбережения, когда автоплей запрещён. */
+video::-webkit-media-controls,
+video::-webkit-media-controls-start-playback-button,
+video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    -webkit-appearance: none;
+}
+
+/* Шкала текста покупателя: телефон → lg (1024px+). Других размеров на этих экранах нет. */
+@utility fr-h1 {
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 800;
+    @media (width >= 64rem) {
+        font-size: 36px;
+        line-height: 44px;
+    }
+}
+
+@utility fr-title {
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 800;
+    @media (width >= 64rem) {
+        font-size: 32px;
+        line-height: 40px;
+    }
+}
+
+@utility fr-price-lg {
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 800;
+    @media (width >= 64rem) {
+        font-size: 32px;
+        line-height: 40px;
+    }
+}
+
+@utility fr-price {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 800;
+    @media (width >= 64rem) {
+        font-size: 22px;
+        line-height: 28px;
+    }
+}
+
+@utility fr-h2 {
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 700;
+    @media (width >= 64rem) {
+        font-size: 20px;
+        line-height: 28px;
+    }
+}
+
+@utility fr-card-title {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 700;
+    @media (width >= 64rem) {
+        font-size: 18px;
+        line-height: 24px;
+    }
+}
+
+@utility fr-text {
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 500;
+}
+
+@utility fr-caption {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+}
+
+@utility fr-badge {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+}
+
+/* Код выдачи: крупнее шкалы, чтобы сотрудник прочитал его с экрана телефона. */
+@utility fr-code {
+    font-size: 36px;
+    line-height: 44px;
+    font-weight: 700;
+    @media (width >= 64rem) {
+        font-size: 48px;
+        line-height: 56px;
+    }
+}
+
+/* Горизонтальная прокрутка без видимой полосы (чипы фильтров на телефоне). */
+@utility no-scrollbar {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Фокус с клавиатуры на тёмном фоне: зелёная обводка у всех ссылок и кнопок покупателя. */
+@utility fr-focus {
+    &:focus-visible {
+        outline: 2px solid var(--color-fr-brand);
+        outline-offset: 2px;
+    }
+}

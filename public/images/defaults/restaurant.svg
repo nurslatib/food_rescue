@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Ресторан">
+  <!-- Картинка по умолчанию для типа «restaurant»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#A9BCE8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 135h100"/><path d="M160 130a40 40 0 0 1 80 0"/><path d="M200 90v-8"/><circle cx="200" cy="77" r="5"/>
+  </g>
+</svg>

@@ -52,7 +52,9 @@ test('без геолокации расстояние считается от �
 
     $component = Livewire::test(Feed::class)->assertSet('located', false);
 
-    expect($component->instance()->offers->first()->id)->toBe($center->id);
+    // Без координат лента сортируется по времени выдачи (FeedSort::default),
+    // но расстояние по-прежнему считается от центра города.
+    expect((float) $component->instance()->offers->firstWhere('id', $center->id)->distance_km)->toBeLessThan(0.1);
 });
 
 test('координаты в Бишкеке принимаются', function () {

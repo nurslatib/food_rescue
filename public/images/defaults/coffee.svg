@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Кофейня">
+  <!-- Картинка по умолчанию для типа «coffee»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#D9B59A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M160 95h60v30a25 25 0 0 1-25 25h-10a25 25 0 0 1-25-25V95z"/><path d="M220 103h8a14 14 0 0 1 0 28h-10"/><path d="M178 60c-5 7 5 13 0 20M198 60c-5 7 5 13 0 20"/>
+  </g>
+</svg>

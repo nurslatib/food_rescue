@@ -144,8 +144,9 @@ test('рейтинг виден покупателям только от трё�
 
     app(SubmitReview::class)->handle(pickedUpAgo($this->partner, User::factory()->create(), 1), 3);
 
-    $this->get(route('home'))->assertSee('★ 4,0 (3)');
+    // В карточке ленты — только оценка (по макету), число отзывов — на странице предложения.
+    $this->get(route('home'))->assertSee('★ 4,0');
     $this->get(route('offers.show', $offer))
-        ->assertSee('★ 4,0 (3)')
+        ->assertSee('★ 4,0 (3 отзыва)')
         ->assertDontSee('Секретный комментарий');
 });

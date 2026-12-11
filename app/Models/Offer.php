@@ -6,6 +6,7 @@ use App\Enums\OfferKind;
 use App\Enums\OfferStatus;
 use App\Enums\PartnerStatus;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\OfferFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Предложение заведения: сюрприз-бокс или конкретный товар.
@@ -21,9 +23,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $partner_id
+ * @property int|null $product_id
  * @property OfferKind $kind
  * @property string $title
  * @property string|null $description
+ * @property string|null $image_path
+ * @property string|null $thumb_path
  * @property int $original_price
  * @property int $price
  * @property int $quantity_total
@@ -36,7 +41,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-// partner_id, quantity_available и статус выставляют Actions, а не форма.
+// partner_id, product_id, фото, quantity_available и статус выставляют Actions, а не форма.
 #[Fillable([
     'kind', 'title', 'description', 'original_price', 'price',
     'quantity_total', 'pickup_start', 'pickup_end', 'best_before',
@@ -71,6 +76,17 @@ class Offer extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
+    }
+
+    /**
+     * Товар каталога, из которого создан офер. Только для оферов-товаров,
+     * и не у всех: старые item-оферы созданы до каталога.
+     *
+     * @return BelongsTo<Product, $this>
+     */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     /**
@@ -141,11 +157,38 @@ class Offer extends Model
     }
 
     /**
-     * Можно ли забрать прямо сейчас: окно выдачи уже идёт.
+     * «Осталось мало»: 0 < остаток <= low_stock_threshold. Тогда остаток
+     * выделяется красным — и бейджем в ленте, и иконкой на странице.
      */
-    public function isPickupNow(): bool
+    public function isLowStock(): bool
     {
-        return $this->pickup_start->isPast() && $this->pickup_end->isFuture();
+        return $this->quantity_available > 0
+            && $this->quantity_available <= config('foodrescue.low_stock_threshold');
+    }
+
+    /**
+     * Можно ли забрать прямо сейчас: pickup_start <= now < pickup_end.
+     * То же условие, что у фильтра «Забрать сейчас» в ленте.
+     */
+    public function isPickupNow(?CarbonInterface $now = null): bool
+    {
+        $now ??= now();
+
+        return $this->pickup_start->lessThanOrEqualTo($now) && $this->pickup_end->greaterThan($now);
+    }
+
+    /**
+     * «Сегодня 19:00–21:00», «Завтра 09:00–10:00» или «12 декабря 19:00–21:00».
+     */
+    public function pickupWindowLabel(): string
+    {
+        $time = $this->pickup_start->format('H:i').'–'.$this->pickup_end->format('H:i');
+
+        return match (true) {
+            $this->pickup_start->isToday() => __('Сегодня :time', ['time' => $time]),
+            $this->pickup_start->isTomorrow() => __('Завтра :time', ['time' => $time]),
+            default => $this->pickup_start->translatedFormat('j F').' '.$time,
+        };
     }
 
     /**
@@ -157,6 +200,47 @@ class Offer extends Model
     {
         return $this->status === OfferStatus::Active
             && $this->pickup_end->isFuture();
+    }
+
+    /**
+     * Фото для карточки офера: снимок фото товара, иначе картинка по типу заведения.
+     * У сюрприз-бокса всегда картинка по типу: состав заранее неизвестен,
+     * фото конкретного товара обманывало бы покупателя. Нужна загруженная связь partner.
+     */
+    public function imageUrl(): string
+    {
+        return $this->photoUrl($this->image_path) ?? $this->partner->type->defaultImageUrl();
+    }
+
+    /**
+     * Миниатюра для ленты — по тем же правилам, что imageUrl().
+     */
+    public function thumbUrl(): string
+    {
+        return $this->photoUrl($this->thumb_path) ?? $this->partner->type->defaultImageUrl();
+    }
+
+    /**
+     * Alt-текст: для фото — название офера. Картинка по умолчанию — декоративная иконка
+     * типа, тип и так написан рядом текстом, поэтому alt пустой: читалка экрана её пропустит.
+     */
+    public function imageAlt(): string
+    {
+        return $this->hasPhoto() ? $this->title : '';
+    }
+
+    public function hasPhoto(): bool
+    {
+        return $this->kind === OfferKind::Item && $this->image_path !== null;
+    }
+
+    private function photoUrl(?string $path): ?string
+    {
+        if (! $this->hasPhoto() || $path === null) {
+            return null;
+        }
+
+        return Storage::disk(config('foodrescue.media.disk'))->url($path);
     }
 
     /**

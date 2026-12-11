@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Магазин">
+  <!-- Картинка по умолчанию для типа «grocery»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#C9D67F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 100h100l-12 48h-76z"/><path d="M172 100l20-35M228 100l-20-35"/><path d="M185 115v20M200 115v20M215 115v20"/>
+  </g>
+</svg>

@@ -9,7 +9,6 @@ use App\Enums\CancelReasonCode;
 use App\Enums\DisputeOutcome;
 use App\Enums\DisputeReason;
 use App\Enums\OfferStatus;
-use App\Enums\PartnerStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Offer;
 use App\Models\Partner;
@@ -18,8 +17,9 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Оферы «на сегодня» во всех статусах и брони к ним.
- * Время считается от момента запуска сида, поэтому данные всегда свежие.
+ * История и брони: оферы во всех статусах (кроме активных в ленте), споры, отзывы.
+ * Активные предложения ленты создаёт DemoOffersSeeder (он запускается раньше),
+ * а здесь к ним добавляются брони. Время считается от момента запуска сида.
  */
 class OfferSeeder extends Seeder
 {
@@ -34,16 +34,8 @@ class OfferSeeder extends Seeder
         $now = now();
 
         // У «Тёплого тандыра» оферы во всех статусах: удобно смотреть кабинет партнёра.
-        $boxNow = $this->offer($tandyr, [
-            'title' => 'Сюрприз-бокс с выпечкой',
-            'description' => 'Примерно: 2 самсы, лепёшка, 3 булочки.',
-            'original_price' => 60000,
-            'price' => 30000,
-            'quantity_total' => 6,
-            // Окно выдачи уже идёт — фильтр «можно забрать сейчас».
-            'pickup_start' => $now->subMinutes(30),
-            'pickup_end' => $now->addHours(2),
-        ]);
+        // Активный бокс — из DemoOffersSeeder; брони Бакыта нужны сценарию показа (отмена с причиной).
+        $boxNow = $this->demoOffer($tandyr, 'Сюрприз-бокс с выпечкой');
         $this->reserve($boxNow, $aigul, 2);
         $this->reserve($boxNow, $bakyt, 1);
         $this->reserve($boxNow, $bakyt, 1, ReservationStatus::Cancelled);
@@ -102,22 +94,9 @@ class OfferSeeder extends Seeder
         $submitReview->handle($bakytYesterday, 4, 'Лепёшки ещё тёплые.');
         $submitReview->handle($aigulYesterday, 5);
 
-        // Кофейня: конкретный товар с датой «годен до».
-        $cheesecake = $this->offer($coffee, [
-            'kind' => 'item',
-            'title' => 'Чизкейк «Нью-Йорк», 2 куска',
-            'description' => 'Годен до конца сегодняшнего дня.',
-            'original_price' => 44000,
-            'price' => 26000,
-            'quantity_total' => 3,
-            // Окно уже идёт и обрезано концом дня: срок годности — сегодня,
-            // а сид могут запустить и поздно вечером.
-            'pickup_start' => $now->subMinutes(15),
-            'pickup_end' => min($now->addHours(3), $now->endOfDay()),
-            'best_before' => $now->toDateString(),
-        ]);
         // Бакыт (интерфейс на кыргызском) увидит причину отмены на своём языке.
-        $this->cancelByPartner($this->reserve($cheesecake, $bakyt, 1), CancelReasonCode::SoldOut);
+        $coffeeBox = $this->demoOffer($coffee, 'Кофейный сюрприз-бокс');
+        $this->cancelByPartner($this->reserve($coffeeBox, $bakyt, 1), CancelReasonCode::SoldOut);
 
         $coffeeExpired = $this->offer($coffee, [
             'title' => 'Сюрприз-бокс к кофе',
@@ -164,21 +143,6 @@ class OfferSeeder extends Seeder
         ], OfferStatus::Expired);
         $this->reserve($otherExpired, $ermek, 1, ReservationStatus::NoShow);
 
-        // Остальным одобренным заведениям — по одному активному сюрприз-боксу.
-        Partner::where('status', PartnerStatus::Active)
-            ->whereDoesntHave('offers')
-            ->each(function (Partner $partner) use ($now) {
-                $this->offer($partner, [
-                    'title' => 'Сюрприз-бокс',
-                    'description' => 'То, что осталось к вечеру.',
-                    'original_price' => 50000,
-                    'price' => 25000,
-                    'quantity_total' => 5,
-                    'pickup_start' => $now->addHour(),
-                    'pickup_end' => $now->addHours(3),
-                ]);
-            });
-
         // У приостановленного заведения тоже есть офер: покупатели не должны его видеть.
         $this->offer(Partner::where('name', 'Боорсок и чай')->sole(), [
             'title' => 'Боорсоки к чаю',
@@ -189,6 +153,14 @@ class OfferSeeder extends Seeder
             'pickup_start' => $now->addHour(),
             'pickup_end' => $now->addHours(3),
         ]);
+    }
+
+    /**
+     * Активный офер, созданный DemoOffersSeeder.
+     */
+    private function demoOffer(Partner $partner, string $title): Offer
+    {
+        return $partner->offers()->where('title', $title)->where('status', OfferStatus::Active)->latest('id')->firstOrFail();
     }
 
     /**

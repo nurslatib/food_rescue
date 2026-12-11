@@ -4,15 +4,19 @@ namespace App\Actions\Reservations;
 
 use App\Enums\OfferStatus;
 use App\Enums\ReservationStatus;
+use App\Enums\ReserveBlockReason;
 use App\Models\Offer;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Бронирование (правило 5 из CLAUDE.md). Роль покупателя проверяет OfferPolicy,
  * а здесь — лимиты, блокировка покупателя и остаток.
+ * blockReason() — те же проверки без блокировок строк: по ним страница
+ * предложения заранее показывает, почему кнопка неактивна.
  */
 class ReserveOffer
 {
@@ -67,33 +71,84 @@ class ReserveOffer
         }, attempts: 3);
     }
 
+    /**
+     * Почему пользователь не может забронировать офер прямо сейчас; null — может.
+     * Без блокировок строк, только для показа: окончательно решает handle().
+     * Нужна загруженная связь offer.partner.
+     */
+    public function blockReason(?User $user, Offer $offer): ?ReserveBlockReason
+    {
+        // Сначала — сам офер: если он распродан или окно прошло, это важно всем,
+        // и гостю незачем предлагать войти. handle() проверяет в своём порядке,
+        // но набор проверок тот же.
+        $offerReason = $this->offerBlockReason($offer);
+
+        if ($offerReason !== null) {
+            return $offerReason;
+        }
+
+        if ($user === null) {
+            return ReserveBlockReason::Guest;
+        }
+
+        // Роль и «своё заведение» решает OfferPolicy::reserve — здесь только называем причину.
+        if (Gate::forUser($user)->denies('reserve', $offer)) {
+            return $user->partner_id !== null && $user->partner_id === $offer->partner_id
+                ? ReserveBlockReason::OwnPartner
+                : ReserveBlockReason::NotBuyer;
+        }
+
+        return $this->buyerBlockReason($user, $offer);
+    }
+
     private function ensureBuyerCanReserve(User $user, Offer $offer): void
     {
-        if ($user->isBlocked()) {
-            throw ValidationException::withMessages([
-                'reservation' => $user->blockedNotice(),
-            ]);
-        }
+        $reason = $this->buyerBlockReason($user, $offer);
 
-        $active = $user->reservations()->active();
-        $maxActive = config('foodrescue.reservation.max_active_reservations');
-
-        if ((clone $active)->where('offer_id', $offer->id)->exists()) {
+        if ($reason !== null) {
             throw ValidationException::withMessages([
-                'reservation' => __('У вас уже есть бронь этого предложения.'),
-            ]);
-        }
-
-        if ($active->count() >= $maxActive) {
-            throw ValidationException::withMessages([
-                'reservation' => __('Нельзя держать больше :max активных броней одновременно.', ['max' => $maxActive]),
+                'reservation' => $reason->message($user),
             ]);
         }
     }
 
+    private function buyerBlockReason(User $user, Offer $offer): ?ReserveBlockReason
+    {
+        if ($user->isBlocked()) {
+            return ReserveBlockReason::Blocked;
+        }
+
+        $active = $user->reservations()->active();
+
+        if ((clone $active)->where('offer_id', $offer->id)->exists()) {
+            return ReserveBlockReason::AlreadyReserved;
+        }
+
+        if ($active->count() >= config('foodrescue.reservation.max_active_reservations')) {
+            return ReserveBlockReason::ActiveLimit;
+        }
+
+        return null;
+    }
+
+    /**
+     * Правило то же, что Offer::isReservable(), — здесь ещё и с причиной для покупателя.
+     */
+    private function offerBlockReason(Offer $offer): ?ReserveBlockReason
+    {
+        return match (true) {
+            $offer->isReservable() => null,
+            $offer->status === OfferStatus::SoldOut, $offer->quantity_available <= 0 => ReserveBlockReason::SoldOut,
+            $offer->status === OfferStatus::Cancelled => ReserveBlockReason::SalesStopped,
+            default => ReserveBlockReason::WindowEnded,
+        };
+    }
+
     private function ensureOfferAvailable(Offer $offer, int $quantity): void
     {
-        if (! $offer->isReservable()) {
+        // Текст общий для всех причин — так было и до blockReason(); подробную причину
+        // покупатель видит на странице предложения ещё до нажатия.
+        if ($this->offerBlockReason($offer) !== null) {
             throw ValidationException::withMessages([
                 'reservation' => __('Это предложение уже нельзя забронировать.'),
             ]);
