@@ -1,4 +1,4 @@
-{{-- Иконка в квадрате 40×40. tone: brand — обычные факты, urgent — остаток. --}}
+{{-- Иконка в квадрате 40×40. tone: brand — обычные факты, urgent — остаток, когда его мало. --}}
 @props(['icon', 'tone' => 'brand'])
 
 <span {{ $attributes->class([

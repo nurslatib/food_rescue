@@ -5,9 +5,9 @@
 ])>
     <div class="mx-auto flex h-[60px] max-w-[1200px] items-center gap-4 px-5 md:h-[72px] lg:px-6">
         <x-buyer.logo class="md:hidden" compact />
-        <x-buyer.logo class="hidden md:flex" />
+        <x-buyer.logo class="hidden md:flex" text-class="sr-only lg:not-sr-only" />
 
-        <nav class="ms-6 hidden h-full items-stretch gap-6 md:flex" aria-label="{{ __('Основное меню') }}">
+        <nav class="hidden h-full items-stretch gap-4 md:ms-2 md:flex lg:ms-6 lg:gap-6" aria-label="{{ __('Основное меню') }}">
             @foreach ($items() as $item)
                 <a
                     href="{{ route($item['route']) }}"

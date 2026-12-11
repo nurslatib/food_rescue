@@ -34,7 +34,7 @@
     </li>
 
     <li @class(['flex items-center gap-4', 'p-4' => $layout === 'sheet', 'py-4' => $layout === 'panel'])>
-        <x-buyer.icon-box icon="cube" tone="urgent" />
+        <x-buyer.icon-box icon="cube" :tone="$offer->isLowStock() ? 'urgent' : 'brand'" />
         <div class="min-w-0">
             <p class="fr-text font-bold text-fr-ink" data-test="quantity-available">{{ __('Осталось :left из :total', ['left' => $offer->quantity_available, 'total' => $offer->quantity_total]) }}</p>
             <p class="fr-caption text-fr-muted">{{ __('Не больше :max в одной брони', ['max' => config('foodrescue.reservation.max_quantity_per_reservation')]) }}</p>

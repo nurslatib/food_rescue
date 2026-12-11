@@ -16,7 +16,7 @@ enum OfferBadge
 
     public static function for(Offer $offer, CarbonInterface $now): ?self
     {
-        if ($offer->quantity_available > 0 && $offer->quantity_available <= config('foodrescue.low_stock_threshold')) {
+        if ($offer->isLowStock()) {
             return self::LowStock;
         }
 

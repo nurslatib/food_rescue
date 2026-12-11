@@ -174,3 +174,19 @@ test('пустая лента: понятный текст и кнопка «С�
         ->assertSet('type', '')
         ->assertDontSee('Сейчас нет предложений рядом');
 });
+
+test('на странице предложения остаток красный, только когда его мало', function (int $left, bool $urgent) {
+    $offer = Offer::factory()->create(['quantity_total' => 6, 'quantity_available' => $left]);
+
+    expect($offer->isLowStock())->toBe($urgent);
+
+    $html = $this->get(route('offers.show', $offer))->assertOk()->getContent();
+    // Иконка остатка — последняя иконка (size-10) перед строкой «Осталось N из M».
+    $factsBlock = substr($html, max(0, strpos($html, 'data-test="quantity-available"') - 1500), 1500);
+    $lastIcon = substr($factsBlock, strrpos($factsBlock, 'size-10') ?: 0);
+
+    expect(str_contains($lastIcon, 'bg-fr-urgent-bg'))->toBe($urgent);
+})->with([
+    'осталось 2 — мало' => [2, true],
+    'осталось 6 из 6 — не мало' => [6, false],
+]);

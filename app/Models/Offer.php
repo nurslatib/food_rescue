@@ -157,6 +157,16 @@ class Offer extends Model
     }
 
     /**
+     * «Осталось мало»: 0 < остаток <= low_stock_threshold. Тогда остаток
+     * выделяется красным — и бейджем в ленте, и иконкой на странице.
+     */
+    public function isLowStock(): bool
+    {
+        return $this->quantity_available > 0
+            && $this->quantity_available <= config('foodrescue.low_stock_threshold');
+    }
+
+    /**
      * Можно ли забрать прямо сейчас: pickup_start <= now < pickup_end.
      * То же условие, что у фильтра «Забрать сейчас» в ленте.
      */
