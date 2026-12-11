@@ -1,12 +1,22 @@
 <div class="mx-auto max-w-xl">
     <flux:link :href="route('home')" wire:navigate class="text-sm">← {{ __('Все предложения') }}</flux:link>
 
+    {{-- Полное фото (до 1200 px) или картинка по типу заведения. --}}
+    <img
+        src="{{ $offer->imageUrl() }}"
+        alt="{{ $offer->imageAlt() }}"
+        width="1200"
+        height="900"
+        class="mt-4 aspect-4/3 w-full rounded-xl object-cover"
+        data-test="offer-image"
+    >
+
     <flux:text class="mt-4">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }} <x-partner-rating :partner="$offer->partner" class="ms-1" /></flux:text>
     <flux:heading size="xl" level="1" class="mt-1">{{ $offer->title }}</flux:heading>
 
     <div class="mt-4 flex items-baseline gap-3">
         <span class="text-2xl font-semibold">{{ \App\Support\Money::format($offer->price) }}</span>
-        <span class="text-zinc-500 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
+        <span class="text-zinc-500 dark:text-zinc-400 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
         <flux:badge color="green">−{{ $offer->discountPercent() }}%</flux:badge>
     </div>
 
@@ -19,23 +29,23 @@
 
     <dl class="mt-4 space-y-1 text-sm">
         <div>
-            <dt class="inline text-zinc-500">{{ __('Забрать:') }}</dt>
+            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Забрать:') }}</dt>
             <dd class="inline">
                 {{ $offer->pickup_start->translatedFormat('j F') }}, {{ $offer->pickup_start->format('H:i') }}–{{ $offer->pickup_end->format('H:i') }}
             </dd>
         </div>
         @if ($offer->best_before)
             <div>
-                <dt class="inline text-zinc-500">{{ __('Годен до:') }}</dt>
+                <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Годен до:') }}</dt>
                 <dd class="inline">{{ $offer->best_before->translatedFormat('j F') }}</dd>
             </div>
         @endif
         <div>
-            <dt class="inline text-zinc-500">{{ __('Осталось:') }}</dt>
+            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Осталось:') }}</dt>
             <dd class="inline" data-test="quantity-available">{{ $offer->quantity_available }} {{ __('шт.') }}</dd>
         </div>
         <div>
-            <dt class="inline text-zinc-500">{{ __('Адрес:') }}</dt>
+            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Адрес:') }}</dt>
             <dd class="inline">{{ $offer->partner->address }}, {{ $offer->partner->district->label() }}</dd>
         </div>
     </dl>

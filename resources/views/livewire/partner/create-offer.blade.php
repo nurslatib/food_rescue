@@ -10,9 +10,13 @@
                     <flux:text>
                         {{ $offer->title }} · {{ $offer->pickup_start->format('H:i') }}–{{ $offer->pickup_end->format('H:i') }} · {{ \App\Support\Money::format($offer->price) }}
                     </flux:text>
-                    <flux:button size="sm" icon="arrow-path" wire:click="repeat({{ $offer->id }})" data-test="repeat-{{ $offer->id }}">
-                        {{ __('Повторить') }}
-                    </flux:button>
+                    @if ($blocked = $this->repeatBlockedReason($offer))
+                        <flux:text class="shrink-0 text-xs" data-test="repeat-blocked-{{ $offer->id }}">{{ $blocked }}</flux:text>
+                    @else
+                        <flux:button size="sm" icon="arrow-path" wire:click="repeat({{ $offer->id }})" data-test="repeat-{{ $offer->id }}">
+                            {{ __('Повторить') }}
+                        </flux:button>
+                    @endif
                 </div>
             @endforeach
         </flux:card>
@@ -25,14 +29,46 @@
             @endforeach
         </flux:radio.group>
 
-        <flux:input wire:model="title" :label="__('Название')" required />
+        @if ($kind === 'item')
+            @if ($this->productOptions->isEmpty())
+                <flux:callout icon="cube" data-test="no-products">
+                    <flux:callout.text>{{ __('Товар публикуется из каталога. Сначала добавьте его в «Мои товары».') }}</flux:callout.text>
+                    <x-slot name="actions">
+                        <flux:button size="sm" :href="route('partner.products.create')" wire:navigate>{{ __('Добавить товар') }}</flux:button>
+                    </x-slot>
+                </flux:callout>
+            @else
+                {{-- Пустая опция — обычная, а не placeholder Flux: тот рисуется с атрибутом selected,
+                     и после перерисовки Livewire браузер мог снова показать его вместо выбранного товара. --}}
+                <flux:select wire:model.live="product_id" :label="__('Товар из каталога')" data-test="product-select">
+                    <flux:select.option value="" data-test="product-option-empty">{{ __('Выберите товар') }}</flux:select.option>
+                    @foreach ($this->productOptions as $product)
+                        <flux:select.option :value="$product->id">{{ $product->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+            <flux:error name="product_id" />
 
-        <flux:textarea
-            wire:model="description"
-            :label="$kind === 'surprise_box' ? __('Примерный состав') : __('Описание')"
-            :placeholder="$kind === 'surprise_box' ? __('Например: 2 самсы, лепёшка, 3 булочки') : __('Например: торт «Медовик», 1 кг')"
-            rows="2"
-        />
+            @if ($product_id)
+                {{-- Только для чтения: название и описание меняются в карточке товара. --}}
+                <div class="space-y-1 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700" data-test="product-snapshot">
+                    <flux:heading>{{ $title }}</flux:heading>
+                    @if ($description !== '')
+                        <flux:text>{{ $description }}</flux:text>
+                    @endif
+                    <flux:text class="text-xs">{{ __('Название и описание меняются в «Мои товары».') }}</flux:text>
+                </div>
+            @endif
+        @else
+            <flux:input wire:model="title" :label="__('Название')" required />
+
+            <flux:textarea
+                wire:model="description"
+                :label="__('Примерный состав')"
+                :placeholder="__('Например: 2 самсы, лепёшка, 3 булочки')"
+                rows="2"
+            />
+        @endif
 
         <div class="grid grid-cols-2 gap-4">
             <flux:input wire:model.live.debounce.400ms="original_price" :label="__('Обычная цена, сом')" inputmode="decimal" required />

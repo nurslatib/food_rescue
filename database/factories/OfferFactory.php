@@ -6,6 +6,7 @@ use App\Enums\OfferKind;
 use App\Enums\OfferStatus;
 use App\Models\Offer;
 use App\Models\Partner;
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -52,6 +53,26 @@ class OfferFactory extends Factory
             'kind' => OfferKind::Item,
             'title' => 'Торт «Медовик»',
             'description' => 'Целый торт, 1 кг.',
+            'best_before' => today(),
+        ]);
+    }
+
+    /**
+     * Офер-товар из каталога: копирует название, описание, цену и фото товара,
+     * как это делает PublishOffer.
+     */
+    public function fromProduct(Product $product): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'partner_id' => $product->partner_id,
+            'product_id' => $product->id,
+            'kind' => OfferKind::Item,
+            'title' => $product->name,
+            'description' => $product->description,
+            'image_path' => $product->image_path,
+            'thumb_path' => $product->thumb_path,
+            'original_price' => $product->default_original_price ?? $attributes['original_price'],
+            'price' => intdiv($product->default_original_price ?? $attributes['original_price'], 2),
             'best_before' => today(),
         ]);
     }

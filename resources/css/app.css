@@ -23,6 +23,9 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
+    /* Тема покупателя (префикс fr-, чтобы не пересекаться с Flux). Пока только фон под видео. */
+    --color-fr-bg: #14120F;
+
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
@@ -64,3 +67,12 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Видео-фон покупателя — декорация: никаких системных кнопок play и контролов,
+   в том числе на iPhone в режиме энергосбережения, когда автоплей запрещён. */
+video::-webkit-media-controls,
+video::-webkit-media-controls-start-playback-button,
+video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    -webkit-appearance: none;
+}

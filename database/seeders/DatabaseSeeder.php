@@ -17,6 +17,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PartnerSeeder::class,
             UserSeeder::class,
+            CatalogSeeder::class,
+            // Сначала активные предложения ленты: OfferSeeder добавляет к ним брони.
+            DemoOffersSeeder::class,
             OfferSeeder::class,
         ]);
     }

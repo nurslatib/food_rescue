@@ -22,6 +22,9 @@
                                 {{ __('Новое предложение') }}
                             </flux:sidebar.item>
                         @endcan
+                        <flux:sidebar.item icon="cube" :href="route('partner.products')" :current="request()->routeIs('partner.products*')" wire:navigate>
+                            {{ __('Мои товары') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="qr-code" :href="route('partner.pickup')" :current="request()->routeIs('partner.pickup')" wire:navigate>
                             {{ __('Выдача') }}
                         </flux:sidebar.item>

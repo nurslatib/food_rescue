@@ -8,7 +8,7 @@
         {{ __('Пекарни, кофейни и кафе Бишкека продают то, что осталось к концу дня, со скидкой от :percent%.', ['percent' => config('foodrescue.offer.min_discount_percent')]) }}
     </flux:subheading>
 
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 [&>*]:min-w-0">
         <flux:select wire:model.live="type" :placeholder="__('Все заведения')" data-test="filter-type">
             <flux:select.option value="">{{ __('Все заведения') }}</flux:select.option>
             @foreach (\App\Enums\PartnerType::options() as $value => $label)

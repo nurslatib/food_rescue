@@ -194,6 +194,9 @@ return [
         'best_before' => 'годен до',
         'code' => 'код выдачи',
         'quantity' => 'количество',
+        'photo' => 'фото',
+        'product_id' => 'товар',
+        'default_original_price' => 'обычная цена',
     ],
 
 ];

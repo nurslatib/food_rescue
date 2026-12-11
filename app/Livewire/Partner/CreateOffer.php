@@ -5,6 +5,7 @@ namespace App\Livewire\Partner;
 use App\Actions\Offers\PublishOffer;
 use App\Enums\OfferKind;
 use App\Models\Offer;
+use App\Models\Product;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -23,6 +24,10 @@ use Livewire\Component;
 class CreateOffer extends Component
 {
     public string $kind = 'surprise_box';
+
+    // Товар каталога — только для офера-товара. Название и описание офера-товара
+    // берутся из товара и в форме не редактируются: их меняют в «Мои товары».
+    public ?int $product_id = null;
 
     public string $title = '';
 
@@ -61,14 +66,51 @@ class CreateOffer extends Component
      */
     public function updatedKind(): void
     {
-        if ($this->kind === OfferKind::Item->value && $this->title === __('Сюрприз-бокс')) {
+        if ($this->kind === OfferKind::Item->value) {
             $this->title = '';
+            $this->description = '';
             $this->best_before = today()->toDateString();
         }
 
-        if ($this->kind === OfferKind::SurpriseBox->value && $this->title === '') {
+        if ($this->kind === OfferKind::SurpriseBox->value) {
+            $this->product_id = null;
             $this->title = __('Сюрприз-бокс');
+            $this->description = '';
         }
+    }
+
+    /**
+     * Выбрали товар — подставляем его название, описание и обычную цену.
+     * Обычную цену можно поменять: цены меняются, а в каталоге может быть пусто.
+     */
+    public function updatedProductId(): void
+    {
+        $product = $this->productOptions()->firstWhere('id', $this->product_id);
+
+        if ($product === null) {
+            $this->product_id = null;
+            $this->title = '';
+            $this->description = '';
+
+            return;
+        }
+
+        $this->fillFromProduct($product);
+
+        if ($product->default_original_price !== null) {
+            $this->original_price = Money::toInput($product->default_original_price);
+        }
+    }
+
+    /**
+     * Неархивные товары своего заведения для выбора в форме.
+     *
+     * @return Collection<int, Product>
+     */
+    #[Computed]
+    public function productOptions(): Collection
+    {
+        return Auth::user()->partner->products()->notArchived()->orderBy('name')->get();
     }
 
     /**
@@ -112,13 +154,37 @@ class CreateOffer extends Component
     public function yesterdayOffers(): Collection
     {
         return Auth::user()->partner->offers()
+            ->with('product')
             ->whereBetween('pickup_start', [today()->subDay(), today()->subDay()->endOfDay()])
             ->orderBy('pickup_start')
             ->get();
     }
 
     /**
+     * Почему вчерашний офер нельзя повторить, или null, если можно.
+     * Офер-товар публикуется только из неархивного товара каталога.
+     */
+    public function repeatBlockedReason(Offer $offer): ?string
+    {
+        if ($offer->kind !== OfferKind::Item) {
+            return null;
+        }
+
+        if ($offer->product === null) {
+            return __('Товар без каталога — добавьте его в «Мои товары».');
+        }
+
+        if ($offer->product->isArchived()) {
+            return __('Товар в архиве.');
+        }
+
+        return null;
+    }
+
+    /**
      * Заполняет форму вчерашним офером, сдвигая окно выдачи на сегодня.
+     * Офер-товар заполняется из текущего состояния товара: новая публикация —
+     * новый снимок (название, описание, фото). Цены и количество — вчерашние.
      */
     public function repeat(int $offerId): void
     {
@@ -126,10 +192,26 @@ class CreateOffer extends Component
 
         abort_if($offer === null, 404);
 
+        if ($reason = $this->repeatBlockedReason($offer)) {
+            $this->addError('product_id', $reason);
+
+            return;
+        }
+
         $this->kind = $offer->kind->value;
-        $this->title = $offer->title;
-        $this->description = (string) $offer->description;
-        $this->original_price = Money::toInput($offer->original_price);
+
+        if ($offer->product !== null) {
+            $this->fillFromProduct($offer->product);
+        } else {
+            $this->product_id = null;
+            $this->title = $offer->title;
+            $this->description = (string) $offer->description;
+        }
+
+        // Обычная цена — из товара, если она там задана: её могли поменять
+        // со вчера. Цену со скидкой берём из вчерашнего офера; если скидка
+        // теперь меньше минимальной, PublishOffer покажет обычную ошибку.
+        $this->original_price = Money::toInput($offer->product->default_original_price ?? $offer->original_price);
         $this->price = Money::toInput($offer->price);
         $this->quantity_total = $offer->quantity_total;
         $this->pickup_day = 'today';
@@ -164,7 +246,8 @@ class CreateOffer extends Component
 
         $this->validate([
             'kind' => ['required', Rule::enum(OfferKind::class)],
-            'title' => ['required', 'string', 'max:100'],
+            'product_id' => ['nullable', 'required_if:kind,item', 'integer'],
+            'title' => ['required_if:kind,surprise_box', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
             'original_price' => ['required', $this->moneyRule()],
             'price' => ['required', $this->moneyRule()],
@@ -173,12 +256,24 @@ class CreateOffer extends Component
             'pickup_from' => ['required', 'date_format:H:i'],
             'pickup_to' => ['required', 'date_format:H:i'],
             'best_before' => ['nullable', 'required_if:kind,item', 'date_format:Y-m-d'],
+        ], [
+            // Одно понятное сообщение вместо общего «поле обязательно, когда вид — item».
+            'product_id.required_if' => __('Выберите товар из каталога.'),
+            'product_id.integer' => __('Выберите товар из каталога.'),
         ]);
 
         $day = $this->pickup_day === 'tomorrow' ? today()->addDay() : today();
         $kind = OfferKind::from($this->kind);
 
-        // Бизнес-правила (скидка, окно, срок годности) проверяет PublishOffer.
+        // Чужой или несуществующий товар — 404/403 здесь, архив и прочие
+        // бизнес-правила (скидка, окно, срок годности) проверяет PublishOffer.
+        $product = null;
+
+        if ($kind === OfferKind::Item) {
+            $product = Product::findOrFail($this->product_id);
+            $this->authorize('update', $product);
+        }
+
         $publishOffer->handle(Auth::user()->partner, [
             'kind' => $kind,
             'title' => $this->title,
@@ -189,11 +284,18 @@ class CreateOffer extends Component
             'pickup_start' => $day->setTimeFromTimeString($this->pickup_from),
             'pickup_end' => $day->setTimeFromTimeString($this->pickup_to),
             'best_before' => $kind === OfferKind::Item ? CarbonImmutable::parse($this->best_before) : null,
-        ]);
+        ], $product);
 
         session()->flash('status', __('Предложение опубликовано.'));
 
         $this->redirectRoute('partner.today', navigate: true);
+    }
+
+    private function fillFromProduct(Product $product): void
+    {
+        $this->product_id = $product->id;
+        $this->title = $product->name;
+        $this->description = (string) $product->description;
     }
 
     /**

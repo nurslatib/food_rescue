@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import './video-background';
 
 // Leaflet ищет картинки маркера рядом со своим CSS. После сборки Vite
 // файлы лежат в другом месте, поэтому пути указываем явно.

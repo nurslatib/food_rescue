@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Кафе">
+  <!-- Картинка по умолчанию для типа «cafe»: цвет PartnerType::color() (оттенок 600), иконка рисуется линиями. -->
+  <rect width="400" height="300" fill="#059669"/>
+  <circle cx="200" cy="155" r="110" fill="#ffffff" fill-opacity="0.12"/>
+  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M140 80v45c0 14 9 25 20 25s20-11 20-25V80M160 80v150"/>
+    <path d="M240 230V80c-20 15-28 45-28 75h28"/>
+  </g>
+</svg>

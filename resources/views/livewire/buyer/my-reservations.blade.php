@@ -71,27 +71,27 @@
                 <li wire:key="past-{{ $reservation->id }}" class="flex items-center justify-between gap-2 py-2 text-sm">
                     <span>
                         {{ $reservation->offer->partner->name }} · {{ $reservation->offer->title }} × {{ $reservation->quantity }}
-                        <span class="text-zinc-500">· {{ $reservation->reserved_at->translatedFormat('j F') }}</span>
+                        <span class="text-zinc-500 dark:text-zinc-400">· {{ $reservation->reserved_at->translatedFormat('j F') }}</span>
                         @if ($reservation->cancelled_by === \App\Enums\CancelledBy::Partner)
-                            <span class="block text-zinc-500" data-test="cancelled-by-partner">
+                            <span class="block text-zinc-500 dark:text-zinc-400" data-test="cancelled-by-partner">
                                 {{ __('Отменено заведением: :reason', ['reason' => $reservation->cancelReasonText()]) }}
                             </span>
                         @endif
 
                         @if ($reservation->dispute_resolved_at)
-                            <span class="block text-zinc-500" data-test="dispute-resolved-{{ $reservation->id }}">
+                            <span class="block text-zinc-500 dark:text-zinc-400" data-test="dispute-resolved-{{ $reservation->id }}">
                                 {{ __('Спор разобран администратором :date: «:status».', ['date' => $reservation->dispute_resolved_at->translatedFormat('j F'), 'status' => $reservation->status->label()]) }}
                             </span>
                         @endif
 
                         @if ($reservation->status === \App\Enums\ReservationStatus::Disputed)
-                            <span class="block text-zinc-500" data-test="disputed-{{ $reservation->id }}">
+                            <span class="block text-zinc-500 dark:text-zinc-400" data-test="disputed-{{ $reservation->id }}">
                                 {{ __('Спор открыт: «:reason». Разберёт администратор.', ['reason' => $reservation->dispute_reason->label()]) }}
                             </span>
                         @endif
 
                         @if ($reservation->review)
-                            <span class="block text-zinc-500" data-test="my-review-{{ $reservation->id }}">
+                            <span class="block text-zinc-500 dark:text-zinc-400" data-test="my-review-{{ $reservation->id }}">
                                 {{ __('Ваша оценка: :rating из 5', ['rating' => $reservation->review->rating]) }}
                             </span>
                         @elseif ($reservation->canReview())

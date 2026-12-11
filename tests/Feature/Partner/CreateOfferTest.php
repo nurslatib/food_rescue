@@ -4,6 +4,7 @@ use App\Enums\OfferKind;
 use App\Livewire\Partner\CreateOffer;
 use App\Models\Offer;
 use App\Models\Partner;
+use App\Models\Product;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
@@ -77,7 +78,7 @@ test('подсказка показывает скидку', function () {
 test('товар без даты «годен до» не публикуется', function () {
     Livewire::test(CreateOffer::class)
         ->set('kind', 'item')
-        ->set('title', 'Торт')
+        ->set('product_id', Product::factory()->for($this->staff->partner)->create()->id)
         ->set('best_before', '')
         ->set('original_price', '1000')
         ->set('price', '500')
@@ -93,8 +94,8 @@ test('неодобренное заведение и покупатель не �
 });
 
 test('«Повторить вчерашний» сдвигает окно на сегодня и не копирует срок годности', function () {
-    $yesterday = Offer::factory()->item()->for($this->staff->partner)->create([
-        'title' => 'Торт «Медовик»',
+    $product = Product::factory()->for($this->staff->partner)->create(['name' => 'Торт «Медовик»', 'default_original_price' => null]);
+    $yesterday = Offer::factory()->fromProduct($product)->create([
         'original_price' => 120050,
         'price' => 60000,
         'quantity_total' => 2,

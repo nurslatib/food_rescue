@@ -195,6 +195,9 @@ return [
         'best_before' => 'жарактуулук мөөнөтү',
         'code' => 'берүү коду',
         'quantity' => 'саны',
+        'photo' => 'сүрөт',
+        'product_id' => 'товар',
+        'default_original_price' => 'кадимки баа',
     ],
 
 ];
