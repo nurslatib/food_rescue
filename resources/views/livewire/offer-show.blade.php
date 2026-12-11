@@ -1,109 +1,115 @@
-<div class="mx-auto max-w-xl">
-    <flux:link :href="route('home')" wire:navigate class="text-sm">← {{ __('Все предложения') }}</flux:link>
+{{-- Страница предложения. Телефон: фото во всю ширину с кнопкой «Назад», ниже сплошной лист,
+     внизу закреплённая панель брони. Компьютер (lg): две колонки, справа липкая панель.
+     Браузер спрашивает геолокацию, чтобы показать расстояние; на сервере координаты не храним. --}}
+<div x-data x-init="navigator.geolocation?.getCurrentPosition((position) => $wire.setLocation(position.coords.latitude, position.coords.longitude))">
+    @php($partner = $offer->partner)
+    @php($reason = $this->blockReason)
+    @php($backUrl = route('home', $back))
+    @php($pickupNote = $this->pickupNote())
+    @php($panelProps = ['reason' => $reason, 'maxQuantity' => $this->maxQuantity(), 'totals' => $this->totalLabels(), 'cancelNote' => $this->cancelNote()])
+    @php($reviews = $partner->showsRating() ? '★ '.$partner->ratingLabel().' ('.trans_choice(':count отзыв|:count отзыва|:count отзывов', $partner->rating_count).')' : null)
 
-    {{-- Полное фото (до 1200 px) или картинка по типу заведения. --}}
-    <img
-        src="{{ $offer->imageUrl() }}"
-        alt="{{ $offer->imageAlt() }}"
-        width="1200"
-        height="900"
-        class="mt-4 aspect-4/3 w-full rounded-xl object-cover"
-        data-test="offer-image"
-    >
+    <a href="{{ $backUrl }}" wire:navigate class="fr-focus fr-text mb-6 hidden items-center gap-2 rounded text-fr-ink-2 hover:text-fr-ink lg:inline-flex" data-test="back-link">
+        <flux:icon name="chevron-left" variant="micro" />
+        {{ __('Все предложения') }}
+    </a>
 
-    <flux:text class="mt-4">{{ $offer->partner->name }} · {{ $offer->partner->type->label() }} <x-partner-rating :partner="$offer->partner" class="ms-1" /></flux:text>
-    <flux:heading size="xl" level="1" class="mt-1">{{ $offer->title }}</flux:heading>
-
-    <div class="mt-4 flex items-baseline gap-3">
-        <span class="text-2xl font-semibold">{{ \App\Support\Money::format($offer->price) }}</span>
-        <span class="text-zinc-500 dark:text-zinc-400 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
-        <flux:badge color="green">−{{ $offer->discountPercent() }}%</flux:badge>
-    </div>
-
-    @if ($offer->description)
-        <flux:text class="mt-4">
-            <span class="font-medium">{{ $offer->kind === \App\Enums\OfferKind::SurpriseBox ? __('Примерный состав:') : __('Описание:') }}</span>
-            {{ $offer->description }}
-        </flux:text>
-    @endif
-
-    <dl class="mt-4 space-y-1 text-sm">
+    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_432px] lg:items-start lg:gap-12">
         <div>
-            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Забрать:') }}</dt>
-            <dd class="inline">
-                {{ $offer->pickup_start->translatedFormat('j F') }}, {{ $offer->pickup_start->format('H:i') }}–{{ $offer->pickup_end->format('H:i') }}
-            </dd>
-        </div>
-        @if ($offer->best_before)
-            <div>
-                <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Годен до:') }}</dt>
-                <dd class="inline">{{ $offer->best_before->translatedFormat('j F') }}</dd>
+            {{-- Фото: на телефоне во всю ширину экрана, на компьютере — скруглённое. --}}
+            <div class="relative -mx-5 lg:mx-0">
+                <x-buyer.offer-image :offer="$offer" variant="page" class="aspect-video w-full lg:rounded-3xl lg:overflow-hidden" />
+
+                <a href="{{ $backUrl }}" wire:navigate class="fr-focus absolute start-4 top-[max(1rem,env(safe-area-inset-top))] flex size-11 items-center justify-center rounded-full bg-fr-surface text-fr-ink lg:hidden" aria-label="{{ __('Все предложения') }}">
+                    <flux:icon name="chevron-left" variant="mini" />
+                </a>
             </div>
-        @endif
-        <div>
-            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Осталось:') }}</dt>
-            <dd class="inline" data-test="quantity-available">{{ $offer->quantity_available }} {{ __('шт.') }}</dd>
-        </div>
-        <div>
-            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Адрес:') }}</dt>
-            <dd class="inline">{{ $offer->partner->address }}, {{ $offer->partner->district->label() }}</dd>
-        </div>
-    </dl>
 
-    <flux:text class="mt-2 text-xs">{{ __('Оплата на месте: наличными или QR заведения.') }}</flux:text>
+            {{-- Телефон: сплошной лист, заезжает на фото на 24px. На компьютере — прозрачный (лежит на видео). --}}
+            <div class="relative -mx-5 -mt-6 rounded-t-[24px] bg-fr-surface px-5 pt-6 pb-8 lg:mx-0 lg:mt-8 lg:rounded-none lg:bg-transparent lg:p-0">
+                <div class="lg:hidden">
+                    <div class="fr-caption flex items-center justify-between gap-3 text-fr-muted">
+                        <span class="truncate">{{ $partner->name }} · {{ $partner->type->label() }}</span>
+                        @if ($reviews)
+                            <span class="shrink-0" data-test="partner-rating">{{ $reviews }}</span>
+                        @endif
+                    </div>
+                    <h1 class="fr-title mt-2 text-fr-ink">{{ $offer->title }}</h1>
+                    <x-buyer.price-line :offer="$offer" class="mt-3" />
 
-    {{-- Бронирование --}}
-    <div class="mt-6">
-        <flux:error name="reservation" class="mb-3" />
+                    @if ($offer->description)
+                        <p class="fr-text mt-4 text-fr-ink-2">{{ $offer->description }}</p>
+                    @endif
+                    @if ($offer->best_before)
+                        <p class="fr-caption mt-2 text-fr-muted">{{ __('Годен до: :date', ['date' => $offer->best_before->translatedFormat('j F')]) }}</p>
+                    @endif
 
-        @if ($mine = $this->myReservation())
-            <flux:callout icon="ticket" color="blue">
-                <flux:callout.text>
-                    {{ __('У вас уже есть бронь этого предложения.') }}
-                    <flux:link :href="route('reservations.index')" wire:navigate>{{ __('Мои брони') }}</flux:link>
-                </flux:callout.text>
-            </flux:callout>
-        @elseif (! $this->isReservable())
-            <flux:callout icon="clock" data-test="not-reservable">
-                <flux:callout.text>{{ $offer->status === \App\Enums\OfferStatus::Active ? __('Забронировать уже нельзя.') : $offer->status->label() }}</flux:callout.text>
-            </flux:callout>
-        @elseif (auth()->user()?->isBlocked())
-            <flux:callout icon="no-symbol" color="red" data-test="buyer-blocked">
-                <flux:callout.text>
-                    {{ auth()->user()->blockedNotice() }}
-                </flux:callout.text>
-            </flux:callout>
-        @elseif (auth()->check() && auth()->user()->cannot('reserve', $offer))
-            <flux:text>{{ auth()->user()->partner_id === $offer->partner_id ? __('Это предложение вашего заведения.') : __('Бронировать могут только покупатели.') }}</flux:text>
-        @else
-            <form wire:submit="reserve" class="flex items-end gap-3">
-                @if ($this->maxQuantity() > 1)
-                    <flux:select wire:model="quantity" :label="__('Количество')" class="w-28">
-                        @foreach (range(1, $this->maxQuantity()) as $n)
-                            <flux:select.option :value="$n">{{ $n }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
+                    <x-buyer.offer-facts :offer="$offer" :pickup-note="$pickupNote" :distance="$distanceKm" :route-url="$this->twoGisRouteUrl()" layout="sheet" class="mt-5" />
+
+                    <p class="fr-text mt-4 flex items-center gap-3 rounded-2xl bg-fr-surface-2 px-4 py-3 text-fr-ink-2">
+                        <flux:icon name="banknotes" variant="outline" class="size-5 shrink-0" />
+                        {{ __('Оплата при получении в заведении') }}
+                    </p>
+                </div>
+
+                {{-- Компьютер: описание прямо на видео — только ink и ink-2. --}}
+                @if ($offer->description)
+                    <div class="hidden lg:block">
+                        <h2 class="fr-h2 text-fr-ink">{{ $offer->kind === \App\Enums\OfferKind::SurpriseBox ? __('Что может быть внутри') : __('Описание') }}</h2>
+                        <p class="fr-text mt-2 text-fr-ink-2">{{ $offer->description }}</p>
+                        @if ($offer->best_before)
+                            <p class="fr-caption mt-2 text-fr-ink-2">{{ __('Годен до: :date', ['date' => $offer->best_before->translatedFormat('j F')]) }}</p>
+                        @endif
+                    </div>
                 @endif
 
-                <flux:button variant="primary" type="submit" class="flex-1" data-test="reserve-button">
-                    {{ __('Забронировать') }}
-                </flux:button>
-            </form>
-            <flux:error name="quantity" class="mt-2" />
-        @endif
+                {{-- Карточка заведения с картой. Тексты отзывов покупателям не показываем — только оценку. --}}
+                <section class="mt-6 rounded-[20px] border border-fr-line bg-fr-surface p-4 lg:p-5" aria-label="{{ __('Заведение') }}">
+                    <div class="flex items-center gap-4">
+                        <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl" style="background-color: {{ $partner->type->defaultImageColors()['bg'] }}" aria-hidden="true">
+                            <img src="{{ $partner->type->defaultImageUrl() }}" alt="" class="h-full w-full object-contain">
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="fr-card-title truncate text-fr-ink">{{ $partner->name }}</p>
+                            <p class="fr-caption text-fr-muted">
+                                {{ $partner->type->label() }} · {{ $partner->address }}@if ($reviews) · <span data-test="partner-rating">{{ $reviews }}</span>@endif
+                            </p>
+                        </div>
+                        {{-- 2GIS открывает только приложение — на телефоне; на компьютере — точка на openstreetmap.org. --}}
+                        <a href="{{ $this->osmUrl() }}" target="_blank" rel="noopener" class="fr-focus fr-caption hidden h-11 shrink-0 items-center gap-2 rounded-xl border border-fr-line px-4 text-fr-ink hover:border-fr-muted md:flex">
+                            <flux:icon name="paper-airplane" variant="micro" />
+                            {{ __('Маршрут') }}
+                        </a>
+                    </div>
+
+                    <div
+                        wire:ignore
+                        x-data="pointMap({ lat: @js($partner->lat), lng: @js($partner->lng), zoom: 16 })"
+                        class="z-0 mt-4 h-48 w-full overflow-hidden rounded-xl border border-fr-line"
+                    ></div>
+                </section>
+            </div>
+        </div>
+
+        {{-- Компьютер: липкая панель брони. --}}
+        <aside class="hidden rounded-3xl border border-fr-line bg-fr-surface p-7 lg:sticky lg:top-24 lg:block">
+            <p class="fr-caption text-fr-muted">{{ $partner->name }} · {{ $partner->type->label() }}</p>
+            <h1 class="fr-title mt-2 text-fr-ink">{{ $offer->title }}</h1>
+            <x-buyer.price-line :offer="$offer" class="mt-4" />
+
+            <x-buyer.offer-facts :offer="$offer" :pickup-note="$pickupNote" :distance="$distanceKm" :route-url="$this->osmUrl()" class="mt-6" />
+
+            <p class="fr-text mt-5 flex items-center gap-3 rounded-2xl bg-fr-surface-2 px-4 py-3 text-fr-ink-2">
+                <flux:icon name="banknotes" variant="outline" class="size-5 shrink-0" />
+                {{ __('Оплата при получении в заведении') }}
+            </p>
+
+            <x-buyer.reserve-panel class="mt-6" :reason="$panelProps['reason']" :max-quantity="$panelProps['maxQuantity']" :totals="$panelProps['totals']" :cancel-note="$panelProps['cancelNote']" />
+        </aside>
     </div>
 
-    {{-- Карта заведения --}}
-    <div class="mt-8 space-y-2">
-        <div
-            wire:ignore
-            x-data="pointMap({ lat: @js($offer->partner->lat), lng: @js($offer->partner->lng), zoom: 16 })"
-            class="z-0 h-56 w-full rounded-lg border border-zinc-200 dark:border-zinc-700"
-        ></div>
-
-        {{-- Ссылка открывает только приложение 2GIS, поэтому показываем её на телефонах. --}}
-        <flux:button :href="$this->twoGisRouteUrl()" size="sm" icon="map" class="md:hidden" data-test="2gis-link">
-            {{ __('Маршрут в приложении 2GIS') }}
-        </flux:button>
+    {{-- Телефон: закреплённая панель брони (нижнего меню на этой странице нет). --}}
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-fr-line bg-fr-surface px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
+        <x-buyer.reserve-panel :reason="$panelProps['reason']" :max-quantity="$panelProps['maxQuantity']" :totals="$panelProps['totals']" :cancel-note="$panelProps['cancelNote']" />
     </div>
 </div>

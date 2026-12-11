@@ -6,6 +6,7 @@ use App\Enums\District;
 use App\Enums\FeedSort;
 use App\Enums\PartnerType;
 use App\Models\Offer;
+use App\Support\CityBounds;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
@@ -136,10 +137,7 @@ class Feed extends Component
      */
     public function setLocation(float $lat, float $lng): void
     {
-        $bounds = config('foodrescue.map.bounds');
-
-        $inCity = $lat >= $bounds['south'] && $lat <= $bounds['north']
-            && $lng >= $bounds['west'] && $lng <= $bounds['east'];
+        $inCity = CityBounds::contains($lat, $lng);
 
         $this->lat = $inCity ? $lat : config('foodrescue.map.default_lat');
         $this->lng = $inCity ? $lng : config('foodrescue.map.default_lng');

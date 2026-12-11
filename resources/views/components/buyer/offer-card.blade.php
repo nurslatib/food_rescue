@@ -31,7 +31,7 @@
                     @endif
                     @if ($offer->partner->showsRating() && $distance !== null) · @endif
                     @if ($distance !== null)
-                        {{ __(':km км', ['km' => number_format((float) $distance, 1, ',', '')]) }}
+                        {{ \App\Support\Distance::format((float) $distance) }}
                     @endif
                 </span>
             @endif
