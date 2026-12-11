@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Кафе">
-  <!-- Картинка по умолчанию для типа «cafe»: цвет PartnerType::color() (оттенок 600), иконка рисуется линиями. -->
-  <rect width="400" height="300" fill="#059669"/>
-  <circle cx="200" cy="155" r="110" fill="#ffffff" fill-opacity="0.12"/>
-  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M140 80v45c0 14 9 25 20 25s20-11 20-25V80M160 80v150"/>
-    <path d="M240 230V80c-20 15-28 45-28 75h28"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Кафе">
+  <!-- Картинка по умолчанию для типа «cafe»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#8FD6B0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M180 55v35a10 10 0 0 0 20 0V55M190 55v95"/><path d="M220 150V55c-12 8-15 25-15 40h15"/>
   </g>
 </svg>

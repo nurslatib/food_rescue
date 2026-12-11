@@ -6,6 +6,7 @@ use App\Enums\OfferKind;
 use App\Enums\OfferStatus;
 use App\Enums\PartnerStatus;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\OfferFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -156,11 +157,28 @@ class Offer extends Model
     }
 
     /**
-     * Можно ли забрать прямо сейчас: окно выдачи уже идёт.
+     * Можно ли забрать прямо сейчас: pickup_start <= now < pickup_end.
+     * То же условие, что у фильтра «Забрать сейчас» в ленте.
      */
-    public function isPickupNow(): bool
+    public function isPickupNow(?CarbonInterface $now = null): bool
     {
-        return $this->pickup_start->isPast() && $this->pickup_end->isFuture();
+        $now ??= now();
+
+        return $this->pickup_start->lessThanOrEqualTo($now) && $this->pickup_end->greaterThan($now);
+    }
+
+    /**
+     * «Сегодня 19:00–21:00», «Завтра 09:00–10:00» или «12 декабря 19:00–21:00».
+     */
+    public function pickupWindowLabel(): string
+    {
+        $time = $this->pickup_start->format('H:i').'–'.$this->pickup_end->format('H:i');
+
+        return match (true) {
+            $this->pickup_start->isToday() => __('Сегодня :time', ['time' => $time]),
+            $this->pickup_start->isTomorrow() => __('Завтра :time', ['time' => $time]),
+            default => $this->pickup_start->translatedFormat('j F').' '.$time,
+        };
     }
 
     /**
@@ -193,11 +211,12 @@ class Offer extends Model
     }
 
     /**
-     * Alt-текст: для фото — название офера, для картинки по умолчанию — тип заведения.
+     * Alt-текст: для фото — название офера. Картинка по умолчанию — декоративная иконка
+     * типа, тип и так написан рядом текстом, поэтому alt пустой: читалка экрана её пропустит.
      */
     public function imageAlt(): string
     {
-        return $this->hasPhoto() ? $this->title : $this->partner->type->label();
+        return $this->hasPhoto() ? $this->title : '';
     }
 
     public function hasPhoto(): bool

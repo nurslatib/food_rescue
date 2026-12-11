@@ -23,11 +23,13 @@
     <div class="mt-4 space-y-3">
         @forelse ($this->products as $product)
             <flux:card wire:key="product-{{ $product->id }}" class="flex items-center gap-4" data-test="product-{{ $product->id }}">
+                {{-- Без фото — иконка типа; у SVG прозрачный фон, его цвет берём из PartnerType. --}}
                 <img
                     src="{{ $product->thumbUrl() ?? auth()->user()->partner->type->defaultImageUrl() }}"
-                    alt="{{ $product->thumb_path ? $product->name : auth()->user()->partner->type->label() }}"
+                    alt="{{ $product->thumb_path ? $product->name : '' }}"
                     loading="lazy"
                     class="size-16 shrink-0 rounded-lg object-cover"
+                    style="background-color: {{ auth()->user()->partner->type->defaultImageColors()['bg'] }}"
                 >
                 <div class="min-w-0 flex-1">
                     <flux:heading class="truncate">{{ $product->name }}</flux:heading>

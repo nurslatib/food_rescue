@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Кофейня">
-  <!-- Картинка по умолчанию для типа «coffee»: цвет PartnerType::color() (оттенок 600), иконка рисуется линиями. -->
-  <rect width="400" height="300" fill="#ea580c"/>
-  <circle cx="200" cy="155" r="110" fill="#ffffff" fill-opacity="0.12"/>
-  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M130 130h110v40c0 30-25 50-55 50s-55-20-55-50z"/>
-    <path d="M240 145h15c14 0 25 10 25 22s-11 22-25 22h-20"/>
-    <path d="M120 235h140"/>
-    <path d="M160 105c-8-10 8-18 0-30M190 105c-8-10 8-18 0-30M220 105c-8-10 8-18 0-30"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200" role="img" aria-label="Кофейня">
+  <!-- Картинка по умолчанию для типа «coffee»: прозрачный фон, линии — fg из PartnerType::defaultImageColors().
+       Фон блока задаёт шаблон тем же методом (bg). Иконка не выше половины высоты. -->
+  <g fill="none" stroke="#D9B59A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M160 95h60v30a25 25 0 0 1-25 25h-10a25 25 0 0 1-25-25V95z"/><path d="M220 103h8a14 14 0 0 1 0 28h-10"/><path d="M178 60c-5 7 5 13 0 20M198 60c-5 7 5 13 0 20"/>
   </g>
 </svg>
