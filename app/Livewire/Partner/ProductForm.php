@@ -10,6 +10,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /**
  * Создание и правка товара каталога. Опубликованные оферы правка не меняет:
@@ -17,6 +19,8 @@ use Livewire\Component;
  */
 class ProductForm extends Component
 {
+    use WithFileUploads;
+
     // id правимого товара; null — новый. #[Locked]: клиент не может подставить чужой id.
     #[Locked]
     public ?int $productId = null;
@@ -27,6 +31,14 @@ class ProductForm extends Component
 
     // Обычная цена в сомах как текст («150» или «150,50»); можно оставить пустой.
     public string $default_original_price = '';
+
+    // Фото необязательно. Livewire сначала кладёт файл во временную папку,
+    // а в products/ попадает уже обработанная копия (ProcessProductPhoto).
+    public ?TemporaryUploadedFile $photo = null;
+
+    // Текущая миниатюра товара — показываем при правке.
+    #[Locked]
+    public ?string $currentThumbUrl = null;
 
     public function mount(?Product $product = null): void
     {
@@ -39,6 +51,7 @@ class ProductForm extends Component
             $this->default_original_price = $product->default_original_price !== null
                 ? Money::toInput($product->default_original_price)
                 : '';
+            $this->currentThumbUrl = $product->thumbUrl();
 
             return;
         }
@@ -58,13 +71,21 @@ class ProductForm extends Component
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
             'default_original_price' => ['nullable', $this->moneyRule()],
+            // mimes проверяет содержимое файла, а не только расширение:
+            // текст, переименованный в .jpg, не пройдёт.
+            'photo' => [
+                'nullable',
+                'file',
+                'mimes:'.implode(',', config('foodrescue.media.upload_mimes')),
+                'max:'.config('foodrescue.media.upload_max_kb'),
+            ],
         ]);
 
         $saveProduct->handle(Auth::user()->partner, [
             'name' => $this->name,
             'description' => $this->description !== '' ? $this->description : null,
             'default_original_price' => $this->default_original_price !== '' ? Money::parse($this->default_original_price) : null,
-        ], $product);
+        ], $product, $this->photo);
 
         session()->flash('status', __('Товар сохранён.'));
 
