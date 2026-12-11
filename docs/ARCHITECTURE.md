@@ -113,7 +113,7 @@ GET /offers/7 → routes/web.php → OfferShow::mount → OfferPolicy::view → 
 | `app/Actions/` | Бизнес-операции, по папкам: `Offers` (опубликовать, остановить продажу, истечь), `Reservations` (бронь, отмена, выдача, неявки, спор), `Partners` (заявка, модерация), `Products` (каталог: сохранить, архив, обработка фото), `Reviews`, `Users` (блокировка, сброс пароля), `Fortify` (регистрация из стартового набора). |
 | `app/Livewire/` | Экраны. `Feed`, `OfferShow` — публичные; `Buyer/` — «Мои брони»; `Partner/` — кабинет заведения (в том числе `Products` и `ProductForm` — «Мои товары»); `Admin/` — админка; `Settings/` — профиль. `Concerns/RateLimitsActions.php` — общий трейт. |
 | `resources/views/livewire/` | Blade-шаблоны этих экранов, по тем же именам. |
-| `resources/views/components/` | Общие куски шаблонов: `offer-card` (карточка в ленте), `buyer/video-background` (видео-фон покупателя). |
+| `resources/views/components/` | Общие куски шаблонов: `buyer/offer-card` (карточка в ленте), `buyer/nav` (шапка и нижняя навигация покупателя), `buyer/video-background` (видео-фон покупателя) и другие куски экранов покупателя в `buyer/`. |
 | `app/Models/` | Модели `User`, `Partner`, `Product`, `Offer`, `Reservation`, `Review`: связи, приведение типов, скоупы (`Offer::visibleToBuyers`, `Reservation::active`). |
 | `app/Enums/` | Статусы и роли: `OfferStatus`, `ReservationStatus`, `PartnerStatus`, `UserRole`, `CancelReasonCode`, `DisputeOutcome`… У каждого — `label()` с переводом. |
 | `app/Policies/` | Права доступа: `OfferPolicy`, `ReservationPolicy`, `PartnerPolicy`, `ProductPolicy`, `UserPolicy`. |
@@ -295,7 +295,7 @@ erDiagram
 
 ### Видео-фон покупателя
 
-Компонент `<x-buyer.video-background>` стоит только в layout'е покупателя (`layouts::public`); в кабинете, админке и заявке заведения его нет. В разметке один `<video>` без `src`, а пути к обоим файлам лежат в данных Alpine. Скрипт `resources/js/video-background.js` смотрит `matchMedia('(orientation: portrait)')` и ставит `src` вертикального или горизонтального ролика — поэтому браузер скачивает ровно один файл. Выбор по ориентации, а не по ширине или User-Agent: повёрнутый телефон получает горизонтальный ролик. При повороте экрана срабатывает событие `change`, и файл меняется. Если в системе включено «уменьшить движение» или экономия трафика, `src` не ставится вовсе — остаётся постер. Фон обёрнут в `@persist`: при переходах `wire:navigate` видео не начинается заново. Слои без отрицательного `z-index`: видео `z-0`, контент `z-10`, шапка `z-20`; поверх видео — затемняющий градиент, контент — на плотной панели.
+Компонент `<x-buyer.video-background>` стоит только в layout'е покупателя (`layouts::buyer`); в кабинете, админке и заявке заведения его нет. В разметке один `<video>` без `src`, а пути к обоим файлам лежат в данных Alpine. Скрипт `resources/js/video-background.js` смотрит `matchMedia('(orientation: portrait)')` и ставит `src` вертикального или горизонтального ролика — поэтому браузер скачивает ровно один файл. Выбор по ориентации, а не по ширине или User-Agent: повёрнутый телефон получает горизонтальный ролик. При повороте экрана срабатывает событие `change`, и файл меняется. Если в системе включено «уменьшить движение» или экономия трафика, `src` не ставится вовсе — остаётся постер. Фон обёрнут в `@persist`: при переходах `wire:navigate` видео не начинается заново. Слои без отрицательного `z-index`: видео `z-0`, контент `z-10`, шапка `z-20`; поверх видео — затемняющий градиент, контент — на плотной панели.
 
 ### Тонкие компоненты, логика в Actions
 
