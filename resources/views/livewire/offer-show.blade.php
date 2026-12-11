@@ -44,7 +44,7 @@
                         <p class="fr-caption mt-2 text-fr-muted">{{ __('Годен до: :date', ['date' => $offer->best_before->translatedFormat('j F')]) }}</p>
                     @endif
 
-                    <x-buyer.offer-facts :offer="$offer" :pickup-note="$pickupNote" :distance="$distanceKm" :route-url="$this->twoGisRouteUrl()" layout="sheet" class="mt-5" />
+                    <x-buyer.offer-facts :offer="$offer" :pickup-note="$pickupNote" :distance="$distanceKm" :route-url="$partner->twoGisRouteUrl()" layout="sheet" class="mt-5" />
 
                     <p class="fr-text mt-4 flex items-center gap-3 rounded-2xl bg-fr-surface-2 px-4 py-3 text-fr-ink-2">
                         <flux:icon name="banknotes" variant="outline" class="size-5 shrink-0" />
@@ -76,7 +76,7 @@
                             </p>
                         </div>
                         {{-- 2GIS открывает только приложение — на телефоне; на компьютере — точка на openstreetmap.org. --}}
-                        <a href="{{ $this->osmUrl() }}" target="_blank" rel="noopener" class="fr-focus fr-caption hidden h-11 shrink-0 items-center gap-2 rounded-xl border border-fr-line px-4 text-fr-ink hover:border-fr-muted md:flex">
+                        <a href="{{ $partner->osmUrl() }}" target="_blank" rel="noopener" class="fr-focus fr-caption hidden h-11 shrink-0 items-center gap-2 rounded-xl border border-fr-line px-4 text-fr-ink hover:border-fr-muted md:flex">
                             <flux:icon name="paper-airplane" variant="micro" />
                             {{ __('Маршрут') }}
                         </a>
@@ -97,7 +97,7 @@
             <h1 class="fr-title mt-2 text-fr-ink">{{ $offer->title }}</h1>
             <x-buyer.price-line :offer="$offer" class="mt-4" />
 
-            <x-buyer.offer-facts :offer="$offer" :pickup-note="$pickupNote" :distance="$distanceKm" :route-url="$this->osmUrl()" class="mt-6" />
+            <x-buyer.offer-facts :offer="$offer" :pickup-note="$pickupNote" :distance="$distanceKm" :route-url="$partner->osmUrl()" class="mt-6" />
 
             <p class="fr-text mt-5 flex items-center gap-3 rounded-2xl bg-fr-surface-2 px-4 py-3 text-fr-ink-2">
                 <flux:icon name="banknotes" variant="outline" class="size-5 shrink-0" />

@@ -38,4 +38,17 @@ enum ReservationStatus: string
             self::Disputed => 'amber',
         };
     }
+
+    /**
+     * Цвет бейджа статуса на экранах покупателя (тема fr-). Красный — только «не получено».
+     */
+    public function buyerBadgeClasses(): string
+    {
+        return match ($this) {
+            self::Reserved, self::PickedUp => 'bg-fr-brand-soft text-fr-brand-soft-ink',
+            self::Cancelled => 'bg-fr-neutral-bg text-fr-ink-2',
+            self::NoShow => 'bg-fr-urgent-bg text-fr-urgent-ink',
+            self::Disputed => 'bg-fr-warning-bg text-fr-warning-ink',
+        };
+    }
 }

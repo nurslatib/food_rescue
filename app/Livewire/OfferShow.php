@@ -138,33 +138,6 @@ class OfferShow extends Component
             ]);
     }
 
-    /**
-     * Ссылка на маршрут в приложении 2GIS. Формат взят из справки 2GIS
-     * (https://help.2gis.com/question/developers-launching-2gis-navigation-using-deeplink):
-     * dgis://2gis.ru/routeSearch/rsType/<тип>/to/<долгота>,<широта>.
-     * Работает только с установленным приложением, веб-варианта в справке нет.
-     */
-    public function twoGisRouteUrl(): string
-    {
-        return sprintf(
-            'dgis://2gis.ru/routeSearch/rsType/pedestrian/to/%F,%F',
-            $this->offer->partner->lng,
-            $this->offer->partner->lat,
-        );
-    }
-
-    /**
-     * Точка заведения на openstreetmap.org (параметры mlat/mlon ставят маркер) — для компьютера,
-     * где приложения 2GIS нет. Это карта с отметкой, а не построенный маршрут.
-     */
-    public function osmUrl(): string
-    {
-        $lat = sprintf('%F', $this->offer->partner->lat);
-        $lng = sprintf('%F', $this->offer->partner->lng);
-
-        return "https://www.openstreetmap.org/?mlat={$lat}&mlon={$lng}#map=17/{$lat}/{$lng}";
-    }
-
     public function render(): View
     {
         return view('livewire.offer-show')->title($this->offer->title);
