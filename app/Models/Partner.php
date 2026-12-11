@@ -80,6 +80,16 @@ class Partner extends Model
     }
 
     /**
+     * Каталог товаров заведения.
+     *
+     * @return HasMany<Product, $this>
+     */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    /**
      * @return HasMany<Review, $this>
      */
     public function reviews(): HasMany

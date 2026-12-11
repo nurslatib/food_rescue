@@ -26,4 +26,29 @@ enum PartnerType: string
             self::Grocery => __('Магазин'),
         };
     }
+
+    /**
+     * Цвет типа: имя цвета Flux/Tailwind для бейджей и фильтров. Те же цвета
+     * (оттенок 600) — фон картинок по умолчанию в public/images/defaults.
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Bakery => 'amber',
+            self::Coffee => 'orange',
+            self::Confectionery => 'pink',
+            self::Cafe => 'emerald',
+            self::Restaurant => 'indigo',
+            self::Grocery => 'lime',
+        };
+    }
+
+    /**
+     * Картинка по умолчанию: цветной фон и иконка типа. Ей показываются
+     * сюрприз-боксы и товары без фото.
+     */
+    public function defaultImageUrl(): string
+    {
+        return asset("images/defaults/{$this->value}.svg");
+    }
 }

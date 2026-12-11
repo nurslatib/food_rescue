@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Предложение заведения: сюрприз-бокс или конкретный товар.
@@ -21,9 +22,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $partner_id
+ * @property int|null $product_id
  * @property OfferKind $kind
  * @property string $title
  * @property string|null $description
+ * @property string|null $image_path
+ * @property string|null $thumb_path
  * @property int $original_price
  * @property int $price
  * @property int $quantity_total
@@ -36,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-// partner_id, quantity_available и статус выставляют Actions, а не форма.
+// partner_id, product_id, фото, quantity_available и статус выставляют Actions, а не форма.
 #[Fillable([
     'kind', 'title', 'description', 'original_price', 'price',
     'quantity_total', 'pickup_start', 'pickup_end', 'best_before',
@@ -71,6 +75,17 @@ class Offer extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
+    }
+
+    /**
+     * Товар каталога, из которого создан офер. Только для оферов-товаров,
+     * и не у всех: старые item-оферы созданы до каталога.
+     *
+     * @return BelongsTo<Product, $this>
+     */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     /**
@@ -157,6 +172,46 @@ class Offer extends Model
     {
         return $this->status === OfferStatus::Active
             && $this->pickup_end->isFuture();
+    }
+
+    /**
+     * Фото для карточки офера: снимок фото товара, иначе картинка по типу заведения.
+     * У сюрприз-бокса всегда картинка по типу: состав заранее неизвестен,
+     * фото конкретного товара обманывало бы покупателя. Нужна загруженная связь partner.
+     */
+    public function imageUrl(): string
+    {
+        return $this->photoUrl($this->image_path) ?? $this->partner->type->defaultImageUrl();
+    }
+
+    /**
+     * Миниатюра для ленты — по тем же правилам, что imageUrl().
+     */
+    public function thumbUrl(): string
+    {
+        return $this->photoUrl($this->thumb_path) ?? $this->partner->type->defaultImageUrl();
+    }
+
+    /**
+     * Alt-текст: для фото — название офера, для картинки по умолчанию — тип заведения.
+     */
+    public function imageAlt(): string
+    {
+        return $this->hasPhoto() ? $this->title : $this->partner->type->label();
+    }
+
+    public function hasPhoto(): bool
+    {
+        return $this->kind === OfferKind::Item && $this->image_path !== null;
+    }
+
+    private function photoUrl(?string $path): ?string
+    {
+        if (! $this->hasPhoto() || $path === null) {
+            return null;
+        }
+
+        return Storage::disk(config('foodrescue.media.disk'))->url($path);
     }
 
     /**
