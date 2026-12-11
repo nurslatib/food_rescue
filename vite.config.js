@@ -15,6 +15,11 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // Шрифт экранов покупателя. cyrillic-ext нужен для кыргызских Ң, Ө, Ү.
+                bunny('Manrope', {
+                    weights: [400, 500, 600, 700, 800],
+                    subsets: ['latin', 'cyrillic', 'cyrillic-ext'],
+                }),
             ],
         }),
         tailwindcss(),

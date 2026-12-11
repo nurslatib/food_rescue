@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
-#[Layout('layouts::public')]
+// immersive: на телефоне без шапки и нижнего меню — у страницы своя кнопка «Назад» и панель брони.
+#[Layout('layouts::buyer', ['immersive' => true])]
 class OfferShow extends Component
 {
     use RateLimitsActions;

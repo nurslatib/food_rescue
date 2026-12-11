@@ -21,7 +21,7 @@ use Livewire\Component;
  * @property-read Collection<int, Offer> $offers вычисляемое свойство, см. offers()
  */
 #[Title('Предложения')]
-#[Layout('layouts::public')]
+#[Layout('layouts::buyer')]
 class Feed extends Component
 {
     #[Url]

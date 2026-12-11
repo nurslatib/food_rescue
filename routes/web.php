@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 // Лента и карточка офера открыты всем, включая гостей.
 Route::livewire('/', Feed::class)->name('home');
 Route::livewire('offers/{offer}', OfferShow::class)->name('offers.show');
+Route::view('how-it-works', 'how-it-works')->name('how-it-works');
 
 // Сотрудник заведения тоже бронирует как покупатель, поэтому и ему нужны «Мои брони».
 Route::livewire('reservations', MyReservations::class)

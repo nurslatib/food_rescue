@@ -18,7 +18,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Мои брони')]
-#[Layout('layouts::public')]
+#[Layout('layouts::buyer')]
 class MyReservations extends Component
 {
     // Бронь, по которой пишем отзыв. #[Locked]: id выбирает сервер в startReview()

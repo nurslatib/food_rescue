@@ -10,6 +10,7 @@
                     'font-semibold text-zinc-900 dark:text-white' => app()->getLocale() === $locale->value,
                     'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-white' => app()->getLocale() !== $locale->value,
                 ])
+                aria-pressed="{{ app()->getLocale() === $locale->value ? 'true' : 'false' }}"
                 lang="{{ $locale->value }}"
                 data-test="locale-{{ $locale->value }}"
             >
