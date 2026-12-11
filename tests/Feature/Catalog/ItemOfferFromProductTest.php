@@ -178,6 +178,57 @@ test('«Повторить вчерашний» переносит товар и
         ->and($offer->image_path)->toBe('products/1/today.webp');
 });
 
+test('«Повторить вчерашний» берёт обычную цену из товара, а цену со скидкой — из вчерашнего офера', function () {
+    $yesterday = Offer::factory()->fromProduct($this->product)->create([
+        'original_price' => 120000,
+        'price' => 60000,
+        'pickup_start' => CarbonImmutable::parse('2026-12-02 19:00'),
+        'pickup_end' => CarbonImmutable::parse('2026-12-02 21:00'),
+    ]);
+    // Со вчера обычная цена товара выросла: 1200 → 1500 сом.
+    $this->product->forceFill(['default_original_price' => 150000])->save();
+
+    Livewire::test(CreateOffer::class)
+        ->call('repeat', $yesterday->id)
+        ->assertSet('original_price', '1500')
+        ->assertSet('price', '600');
+});
+
+test('«Повторить вчерашний» берёт обычную цену из вчерашнего офера, если в товаре её нет', function () {
+    $yesterday = Offer::factory()->fromProduct($this->product)->create([
+        'original_price' => 110000,
+        'price' => 60000,
+        'pickup_start' => CarbonImmutable::parse('2026-12-02 19:00'),
+        'pickup_end' => CarbonImmutable::parse('2026-12-02 21:00'),
+    ]);
+    $this->product->forceFill(['default_original_price' => null])->save();
+
+    Livewire::test(CreateOffer::class)
+        ->call('repeat', $yesterday->id)
+        ->assertSet('original_price', '1100')
+        ->assertSet('price', '600');
+});
+
+test('«Повторить вчерашний»: если обычная цена товара упала и скидка стала меньше 20%, форма показывает ошибку', function () {
+    $yesterday = Offer::factory()->fromProduct($this->product)->create([
+        'original_price' => 120000,
+        'price' => 60000,
+        'pickup_start' => CarbonImmutable::parse('2026-12-02 19:00'),
+        'pickup_end' => CarbonImmutable::parse('2026-12-02 21:00'),
+    ]);
+    // 700 сом обычная, 600 со скидкой: скидка ~14% < 20%.
+    $this->product->forceFill(['default_original_price' => 70000])->save();
+
+    Livewire::test(CreateOffer::class)
+        ->call('repeat', $yesterday->id)
+        ->assertSet('original_price', '700')
+        ->set('best_before', today()->toDateString())
+        ->call('publish')
+        ->assertHasErrors(['price']);
+
+    expect(Offer::count())->toBe(1);
+});
+
 test('«Повторить вчерашний» недоступен, если товар в архиве или офер без каталога', function () {
     $fromArchived = Offer::factory()->fromProduct($this->product)->create([
         'pickup_start' => CarbonImmutable::parse('2026-12-02 19:00'),

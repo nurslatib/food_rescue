@@ -208,7 +208,10 @@ class CreateOffer extends Component
             $this->description = (string) $offer->description;
         }
 
-        $this->original_price = Money::toInput($offer->original_price);
+        // Обычная цена — из товара, если она там задана: её могли поменять
+        // со вчера. Цену со скидкой берём из вчерашнего офера; если скидка
+        // теперь меньше минимальной, PublishOffer покажет обычную ошибку.
+        $this->original_price = Money::toInput($offer->product->default_original_price ?? $offer->original_price);
         $this->price = Money::toInput($offer->price);
         $this->quantity_total = $offer->quantity_total;
         $this->pickup_day = 'today';

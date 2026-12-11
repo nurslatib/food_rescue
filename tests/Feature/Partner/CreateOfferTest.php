@@ -94,7 +94,7 @@ test('неодобренное заведение и покупатель не �
 });
 
 test('«Повторить вчерашний» сдвигает окно на сегодня и не копирует срок годности', function () {
-    $product = Product::factory()->for($this->staff->partner)->create(['name' => 'Торт «Медовик»']);
+    $product = Product::factory()->for($this->staff->partner)->create(['name' => 'Торт «Медовик»', 'default_original_price' => null]);
     $yesterday = Offer::factory()->fromProduct($product)->create([
         'original_price' => 120050,
         'price' => 60000,
