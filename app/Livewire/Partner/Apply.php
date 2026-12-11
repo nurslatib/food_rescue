@@ -16,7 +16,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Подключить заведение')]
-#[Layout('layouts::public')]
+// Без видео-фона: заявка — раздел заведения, а не покупателя.
+#[Layout('layouts::public', ['buyerBackground' => false])]
 class Apply extends Component
 {
     public string $name = '';

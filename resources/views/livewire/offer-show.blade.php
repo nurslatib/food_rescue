@@ -16,7 +16,7 @@
 
     <div class="mt-4 flex items-baseline gap-3">
         <span class="text-2xl font-semibold">{{ \App\Support\Money::format($offer->price) }}</span>
-        <span class="text-zinc-500 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
+        <span class="text-zinc-500 dark:text-zinc-400 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
         <flux:badge color="green">−{{ $offer->discountPercent() }}%</flux:badge>
     </div>
 
@@ -29,23 +29,23 @@
 
     <dl class="mt-4 space-y-1 text-sm">
         <div>
-            <dt class="inline text-zinc-500">{{ __('Забрать:') }}</dt>
+            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Забрать:') }}</dt>
             <dd class="inline">
                 {{ $offer->pickup_start->translatedFormat('j F') }}, {{ $offer->pickup_start->format('H:i') }}–{{ $offer->pickup_end->format('H:i') }}
             </dd>
         </div>
         @if ($offer->best_before)
             <div>
-                <dt class="inline text-zinc-500">{{ __('Годен до:') }}</dt>
+                <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Годен до:') }}</dt>
                 <dd class="inline">{{ $offer->best_before->translatedFormat('j F') }}</dd>
             </div>
         @endif
         <div>
-            <dt class="inline text-zinc-500">{{ __('Осталось:') }}</dt>
+            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Осталось:') }}</dt>
             <dd class="inline" data-test="quantity-available">{{ $offer->quantity_available }} {{ __('шт.') }}</dd>
         </div>
         <div>
-            <dt class="inline text-zinc-500">{{ __('Адрес:') }}</dt>
+            <dt class="inline text-zinc-500 dark:text-zinc-400">{{ __('Адрес:') }}</dt>
             <dd class="inline">{{ $offer->partner->address }}, {{ $offer->partner->district->label() }}</dd>
         </div>
     </dl>

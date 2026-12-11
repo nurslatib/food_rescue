@@ -11,7 +11,7 @@
         height="300"
         loading="lazy"
         decoding="async"
-        class="aspect-4/3 w-full object-cover"
+        class="h-40 w-full object-cover"
         data-test="offer-thumb"
     >
 
@@ -26,7 +26,7 @@
 
         <div class="mt-3 flex items-baseline gap-2">
             <span class="text-lg font-semibold">{{ \App\Support\Money::format($offer->price) }}</span>
-            <span class="text-sm text-zinc-500 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
+            <span class="text-sm text-zinc-500 dark:text-zinc-400 line-through">{{ \App\Support\Money::format($offer->original_price) }}</span>
         </div>
 
         <flux:text class="mt-2 text-sm">
