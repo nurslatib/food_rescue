@@ -67,3 +67,12 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Видео-фон покупателя — декорация: никаких системных кнопок play и контролов,
+   в том числе на iPhone в режиме энергосбережения, когда автоплей запрещён. */
+video::-webkit-media-controls,
+video::-webkit-media-controls-start-playback-button,
+video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    -webkit-appearance: none;
+}
