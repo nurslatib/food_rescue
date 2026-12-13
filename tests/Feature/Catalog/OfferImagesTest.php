@@ -23,7 +23,7 @@ test('для каждого типа заведения есть цвета и S
         ->and($type->defaultImageUrl())->toEndWith("/images/defaults/{$type->value}.svg");
 })->with(PartnerType::cases());
 
-test('у сюрприз-бокса — общая картинка коробки', function () {
+test('у сюрприз-бокса — фото пакета по типу заведения', function () {
     $offer = Offer::factory()->for($this->bakery)->create(['title' => 'Бокс у дома']);
 
     expect($offer->thumbUrl())->toBe(PartnerType::Bakery->defaultImageUrl())
@@ -32,12 +32,12 @@ test('у сюрприз-бокса — общая картинка коробк�
         ->and($offer->imageAlt())->toBe('');
 
     $this->get(route('home'))->assertOk()
-        ->assertSee('src="'.asset('images/defaults/surprise-box.webp').'"', escape: false)
+        ->assertSee('src="'.PartnerType::Bakery->boxImageUrl().'"', escape: false)
         ->assertSee('alt=""', escape: false)
         ->assertSee('object-cover', escape: false)
         ->assertSee('loading="lazy"', escape: false);
     $this->get(route('offers.show', $offer))->assertOk()
-        ->assertSee('src="'.asset('images/defaults/surprise-box.webp').'"', escape: false);
+        ->assertSee('src="'.PartnerType::Bakery->boxImageUrl().'"', escape: false);
 });
 
 test('у товара с фото — srcset в ленте и полное фото в карточке', function () {
@@ -83,3 +83,7 @@ test('у бокса картинка по типу, даже если пути �
     expect($offer->hasPhoto())->toBeFalse()
         ->and($offer->thumbUrl())->toBe(PartnerType::Bakery->defaultImageUrl());
 });
+
+it('для каждого типа заведения есть фото сюрприз-бокса', function (PartnerType $type) {
+    expect(file_exists(public_path("images/boxes/{$type->value}.webp")))->toBeTrue();
+})->with(PartnerType::cases());

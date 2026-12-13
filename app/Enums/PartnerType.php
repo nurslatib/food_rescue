@@ -69,4 +69,10 @@ enum PartnerType: string
     {
         return asset("images/defaults/{$this->value}.svg");
     }
+
+    /** Фото сюрприз-бокса для типа заведения: public/images/boxes/{type}.webp (1376×768). */
+    public function boxImageUrl(): string
+    {
+        return asset("images/boxes/{$this->value}.webp");
+    }
 }

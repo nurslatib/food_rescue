@@ -29,11 +29,11 @@
         >
     @endif
 @elseif ($offer->kind === \App\Enums\OfferKind::SurpriseBox)
-    {{-- Сюрприз-бокс: общая картинка коробки (public/images/defaults/surprise-box.webp, 1600×800). --}}
+    {{-- Сюрприз-бокс: фото крафт-пакета со знаком типа заведения (public/images/boxes/{type}.webp, 1376×768). --}}
     <img
-        src="{{ asset('images/defaults/surprise-box.webp') }}"
-        width="1600"
-        height="800"
+        src="{{ $offer->partner->type->boxImageUrl() }}"
+        width="1376"
+        height="768"
         alt=""
         @if ($variant === 'card') loading="lazy" @endif
         decoding="async"
