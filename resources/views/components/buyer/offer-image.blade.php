@@ -28,6 +28,18 @@
             data-test="offer-image"
         >
     @endif
+@elseif ($offer->kind === \App\Enums\OfferKind::SurpriseBox)
+    {{-- Сюрприз-бокс: общая картинка коробки (public/images/defaults/surprise-box.webp, 1600×800). --}}
+    <img
+        src="{{ asset('images/defaults/surprise-box.webp') }}"
+        width="1600"
+        height="800"
+        alt=""
+        @if ($variant === 'card') loading="lazy" @endif
+        decoding="async"
+        {{ $attributes->class('object-cover') }}
+        data-test="{{ $variant === 'card' ? 'offer-thumb' : 'offer-image' }}"
+    >
 @else
     {{-- Фон блока и цвет линий SVG — из одного места, PartnerType::defaultImageColors(). --}}
     <div {{ $attributes->class('flex items-center justify-center') }} style="background-color: {{ $colors['bg'] }}">

@@ -23,7 +23,7 @@ test('для каждого типа заведения есть цвета и S
         ->and($type->defaultImageUrl())->toEndWith("/images/defaults/{$type->value}.svg");
 })->with(PartnerType::cases());
 
-test('у сюрприз-бокса — картинка по типу заведения', function () {
+test('у сюрприз-бокса — общая картинка коробки', function () {
     $offer = Offer::factory()->for($this->bakery)->create(['title' => 'Бокс у дома']);
 
     expect($offer->thumbUrl())->toBe(PartnerType::Bakery->defaultImageUrl())
@@ -32,12 +32,12 @@ test('у сюрприз-бокса — картинка по типу завед
         ->and($offer->imageAlt())->toBe('');
 
     $this->get(route('home'))->assertOk()
-        ->assertSee('src="'.PartnerType::Bakery->defaultImageUrl().'"', escape: false)
+        ->assertSee('src="'.asset('images/defaults/surprise-box.webp').'"', escape: false)
         ->assertSee('alt=""', escape: false)
-        ->assertSee('style="background-color: '.PartnerType::Bakery->defaultImageColors()['bg'].'"', escape: false)
+        ->assertSee('object-cover', escape: false)
         ->assertSee('loading="lazy"', escape: false);
     $this->get(route('offers.show', $offer))->assertOk()
-        ->assertSee('src="'.PartnerType::Bakery->defaultImageUrl().'"', escape: false);
+        ->assertSee('src="'.asset('images/defaults/surprise-box.webp').'"', escape: false);
 });
 
 test('у товара с фото — srcset в ленте и полное фото в карточке', function () {
