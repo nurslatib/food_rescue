@@ -47,20 +47,32 @@ test('повторный запуск в тот же день не создаё�
         ->and(Reservation::count())->toBe($reservations);
 });
 
-test('когда окна прошли, повторный запуск снова наполняет ленту', function () {
+test('окно демо-предложений — сутки: вечером лента ещё полная', function () {
     $this->seed();
 
-    $this->travelTo(CarbonImmutable::parse('2026-12-11 15:00'));
+    $this->travelTo(CarbonImmutable::parse('2026-12-11 23:00'));
+
+    expect(Offer::visibleToBuyers()->count())->toBe(5);
+});
+
+test('когда окна прошли, повторный запуск снова наполняет ленту без дублей', function () {
+    $this->seed();
+    $offers = Offer::count();
+
+    // Окно 08:30 → 08:30 следующего дня; в 10:00 оно уже закончилось.
+    $this->travelTo(CarbonImmutable::parse('2026-12-12 10:00'));
+    $this->artisan('foodrescue:expire-offers');
     expect(Offer::visibleToBuyers()->count())->toBe(0);
 
     $this->seed(DemoOffersSeeder::class);
 
-    expect(Offer::visibleToBuyers()->count())->toBeGreaterThanOrEqual(4)->toBeLessThanOrEqual(6);
+    expect(Offer::visibleToBuyers()->count())->toBe(5)
+        ->and(Offer::count())->toBe($offers);
 });
 
 test('отдельный запуск не трогает остальные данные', function () {
     $this->seed();
-    $this->travelTo(CarbonImmutable::parse('2026-12-11 15:00'));
+    $this->travelTo(CarbonImmutable::parse('2026-12-12 10:00'));
 
     $before = [User::count(), Partner::count(), Reservation::count(), Product::count()];
     $this->seed(DemoOffersSeeder::class);

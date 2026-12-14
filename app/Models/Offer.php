@@ -178,16 +178,46 @@ class Offer extends Model
     }
 
     /**
-     * «Сегодня 19:00–21:00», «Завтра 09:00–10:00» или «12 декабря 19:00–21:00».
+     * Подпись окна выдачи — одна для ленты, страницы предложения и «Моих броней»:
+     * - окно уже идёт: «Сейчас · до 21:00», «Сейчас · до 17:11 завтра»;
+     * - окно в один день: «Сегодня 19:00–21:00», «Завтра 09:00–10:00», «16 декабря 19:00–21:00»;
+     * - окно переходит через полночь: «13 дек 17:11 – 14 дек 17:11» — обе даты,
+     *   иначе «Сегодня 17:11–17:11» читалось бы как пустое окно.
      */
-    public function pickupWindowLabel(): string
+    public function pickupWindowLabel(?CarbonInterface $now = null): string
     {
+        $now ??= now();
+
+        if ($this->isPickupNow($now)) {
+            return __('Сейчас · до :time', ['time' => $this->pickupEndLabel($now)]);
+        }
+
+        if (! $this->pickup_start->isSameDay($this->pickup_end)) {
+            return $this->pickup_start->translatedFormat('j M H:i').' – '.$this->pickup_end->translatedFormat('j M H:i');
+        }
+
         $time = $this->pickup_start->format('H:i').'–'.$this->pickup_end->format('H:i');
 
         return match (true) {
-            $this->pickup_start->isToday() => __('Сегодня :time', ['time' => $time]),
-            $this->pickup_start->isTomorrow() => __('Завтра :time', ['time' => $time]),
+            $this->pickup_start->isSameDay($now) => __('Сегодня :time', ['time' => $time]),
+            $this->pickup_start->isSameDay($now->copy()->addDay()) => __('Завтра :time', ['time' => $time]),
             default => $this->pickup_start->translatedFormat('j F').' '.$time,
+        };
+    }
+
+    /**
+     * Конец окна для фразы «до …»: «21:00», «17:11 завтра», «17:11, 16 дек».
+     * День добавляем, только если окно кончается не сегодня.
+     */
+    public function pickupEndLabel(?CarbonInterface $now = null): string
+    {
+        $now ??= now();
+        $time = $this->pickup_end->format('H:i');
+
+        return match (true) {
+            $this->pickup_end->isSameDay($now) => $time,
+            $this->pickup_end->isSameDay($now->copy()->addDay()) => __(':time завтра', ['time' => $time]),
+            default => $time.', '.$this->pickup_end->translatedFormat('j M'),
         };
     }
 
