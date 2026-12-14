@@ -117,7 +117,7 @@ class OfferShow extends Component
     {
         return match (true) {
             $this->offer->pickup_start->isFuture() => __('Выдача начнётся :diff', ['diff' => $this->offer->pickup_start->diffForHumans()]),
-            $this->offer->pickup_end->isFuture() => __('Выдача идёт, до :time', ['time' => $this->offer->pickup_end->format('H:i')]),
+            $this->offer->pickup_end->isFuture() => __('Выдача идёт, до :time', ['time' => $this->offer->pickupEndLabel()]),
             default => __('Выдача закончилась'),
         };
     }
