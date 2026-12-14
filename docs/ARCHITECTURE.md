@@ -122,7 +122,7 @@ GET /offers/7 → routes/web.php → OfferShow::mount → OfferPolicy::view → 
 | `app/Support/` | Помощники: `Money` (тыйыны ↔ «150,50 сом»), `Phone` (→ `+996XXXXXXXXX`), `Distance` (гаверсинус), `Percent`, `ReportMonth`. |
 | `routes/` | `web.php` (публичное и покупатель), `partner.php`, `admin.php`, `settings.php`, `console.php` (планировщик). |
 | `database/migrations/` | Схема базы по шагам, 21 файл. Последние две — каталог товаров и поля фото у оферов. |
-| `database/factories/`, `database/seeders/` | Фабрики для тестов, демо-данные для показа. `CatalogSeeder` — товары «Тёплого тандыра», `DemoOffersSeeder` — 5 демо-оферов с окном «30 минут назад + 24 часа» (можно запускать отдельно; логика — в `App\Actions\Demo\RefreshDemoOffers`, её же вызывает команда `demo:refresh`). |
+| `database/factories/`, `database/seeders/` | Фабрики для тестов, демо-данные для показа. `CatalogSeeder` — товары «Тёплого тандыра», `DemoOffersSeeder` — 5 демо-оферов с окном «30 минут назад (не раньше полуночи) – 23:59 сегодня» (можно запускать отдельно; логика — в `App\Actions\Demo\RefreshDemoOffers`, её же вызывает команда `demo:refresh`). |
 | `public/videos/` | Видео-фон покупателя: вертикальный и горизонтальный ролик и постеры к ним. |
 | `public/images/defaults/` | 6 SVG-картинок по типу заведения — когда у офера нет фото. |
 | `storage/app/public/products/` | Загруженные фото товаров (WebP). Доступны через ссылку `public/storage` (`storage:link`). |

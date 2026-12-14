@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * бокса или товар каталога. Колонки-признака в offers нет, а миграций для демо
  * не делаем. Обновляется только самый свежий офер шаблона; прошлые остаются историей.
  *
- * Окно: начало — 30 минут назад, конец — ровно через 24 часа после начала.
+ * Окно: начало — 30 минут назад (но не раньше начала дня), конец — 23:59 текущего дня.
+ * Через полночь не переходит: ночью планировщик (раз в час) открывает окно нового дня.
  * Обновление считается повторной публикацией в начале окна (created_at = pickup_start),
  * поэтому правило 2 «окно заканчивается не позже 24 ч после публикации» выполняется.
  *
@@ -54,8 +55,11 @@ class RefreshDemoOffers
         // снова стала бы активной. Активные брони этот шаг не трогает.
         $this->markNoShows->handle();
 
-        $start = CarbonImmutable::now()->subMinutes(30)->startOfMinute();
-        $end = $start->addHours(config('foodrescue.offer.max_pickup_window_hours'));
+        // Окно не переходит через полночь: с 30 минут назад (но не раньше начала дня)
+        // до конца текущего дня. Окно короче 24 ч — правило 2 выполняется с запасом.
+        $now = CarbonImmutable::now();
+        $start = $now->subMinutes(30)->startOfMinute()->max($now->startOfDay());
+        $end = $now->endOfDay();
 
         $result = [];
         foreach (self::TEMPLATES as $slug => $template) {
@@ -140,7 +144,7 @@ class RefreshDemoOffers
             $offer->forceFill([
                 'pickup_start' => $start,
                 'pickup_end' => $end,
-                // Срок годности — день конца окна: pickup_end не позже конца дня best_before (правило 3).
+                // Срок годности — сегодня: pickup_end (23:59) не позже конца дня best_before (правило 3).
                 'best_before' => $offer->kind === OfferKind::Item ? $end->startOfDay() : null,
                 'quantity_available' => $available,
                 'status' => $available > 0 ? OfferStatus::Active : OfferStatus::SoldOut,

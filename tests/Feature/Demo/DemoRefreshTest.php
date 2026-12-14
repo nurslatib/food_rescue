@@ -55,7 +55,7 @@ test('в production с DEMO_MODE=true команда работает', function
     expect(Offer::visibleToBuyers()->count())->toBe(5);
 });
 
-test('после команды демо-оферы активны, окно ровно 24 ч, включает «сейчас» и проходит правила', function () {
+test('после команды демо-оферы активны, окно — от «30 минут назад» до 23:59 сегодня и проходит правила', function () {
     // Через двое суток все окна давно закончились, планировщик пометил оферы expired.
     $this->travelTo(CarbonImmutable::parse('2026-12-13 15:00'));
     $this->artisan('foodrescue:expire-offers');
@@ -68,23 +68,39 @@ test('после команды демо-оферы активны, окно р�
 
     foreach ($demo as $offer) {
         expect($offer->status)->toBe(OfferStatus::Active)
-            ->and($offer->pickup_start->lte(now()))->toBeTrue()
-            ->and($offer->pickup_end->gt(now()))->toBeTrue()
-            // Правило 2: окно не длиннее 24 ч и кончается не позже 24 ч после публикации.
-            ->and($offer->pickup_start->diffInHours($offer->pickup_end))->toEqual(24.0)
+            ->and($offer->pickup_start->format('Y-m-d H:i'))->toBe('2026-12-13 14:30')
+            ->and($offer->pickup_end->format('Y-m-d H:i'))->toBe('2026-12-13 23:59')
+            ->and($offer->isPickupNow())->toBeTrue()
+            // Правило 2: окно кончается не позже 24 ч после публикации.
             ->and($offer->created_at->diffInHours($offer->pickup_end))->toBeLessThanOrEqual(24.0)
             // Правило 1: скидка не меньше 20% (цены не меняются, но проверим).
             ->and($offer->price <= $offer->original_price * 0.8)->toBeTrue();
 
         if ($offer->product_id !== null) {
-            // Правило 3: срок годности не в прошлом, окно не позже конца его дня.
-            expect($offer->best_before->gte(today()))->toBeTrue()
+            // Правило 3: срок годности — сегодня, окно не позже конца его дня.
+            expect($offer->best_before->toDateString())->toBe('2026-12-13')
                 ->and($offer->pickup_end->lte($offer->best_before->endOfDay()))->toBeTrue();
         }
     }
 
     expect(Offer::visibleToBuyers()->count())->toBe(5);
 });
+
+test('окно демо не переходит через полночь', function (string $now, string $start) {
+    $this->travelTo(CarbonImmutable::parse($now));
+    $this->artisan('demo:refresh');
+
+    foreach (demoOffers() as $offer) {
+        expect($offer->pickup_start->format('Y-m-d H:i'))->toBe($start)
+            ->and($offer->pickup_end->format('Y-m-d H:i'))->toBe(CarbonImmutable::parse($now)->format('Y-m-d').' 23:59')
+            ->and($offer->pickup_start->isSameDay($offer->pickup_end))->toBeTrue()
+            ->and($offer->isPickupNow())->toBeTrue();
+    }
+})->with([
+    // 00:10 − 30 мин = вчера 23:40 → начало дня.
+    'сразу после полуночи' => ['2026-12-14 00:10', '2026-12-14 00:00'],
+    'поздно вечером' => ['2026-12-13 23:45', '2026-12-13 23:15'],
+]);
 
 test('не-демо оферы команда не трогает', function () {
     $demoIds = demoOffers()->pluck('id');

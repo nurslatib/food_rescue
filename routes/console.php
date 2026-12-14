@@ -35,6 +35,6 @@ Artisan::command('demo:refresh', function (RefreshDemoOffers $refreshDemoOffers)
     }
 
     return 0;
-})->purpose('Демо-предложения: окно от «30 минут назад» на 24 часа, остаток без активных броней');
+})->purpose('Демо-предложения: окно от «30 минут назад» до 23:59 сегодня, остаток без активных броней');
 
 Schedule::command('demo:refresh')->hourly()->withoutOverlapping()->when(fn () => (bool) config('foodrescue.demo_mode'));
